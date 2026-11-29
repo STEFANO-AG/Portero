@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+claude/portero/log.jsonl
+pruebas/proyecto-ejemplo/.claude/
+pruebas/proyecto-ejemplo/node_modules/
+dist/

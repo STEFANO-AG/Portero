@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "_nota": "Configuración de El Portero. Se puede editar sin tocar SKILL.md. Valida tus cambios con: python3 herramientas/validar.py <raíz> (desde el repo).",
+
+  "rubrica": {
+    "dimensiones": ["ambiguedad", "alcance", "profundidad", "riesgo", "contexto", "intentos_previos"],
+    "rangos": [
+      { "min": 0,  "max": 2,  "modelo": "haiku",  "esfuerzo": "low" },
+      { "min": 3,  "max": 4,  "modelo": "haiku",  "esfuerzo": "medium",
+        "alternativa": { "modelo": "sonnet", "esfuerzo": "low" },
+        "_criterio_alternativa": "Usa la alternativa si profundidad >= 1 o si hay que escribir lógica nueva; si no, Haiku medium." },
+      { "min": 5,  "max": 6,  "modelo": "sonnet", "esfuerzo": "medium" },
+      { "min": 7,  "max": 8,  "modelo": "sonnet", "esfuerzo": "high" },
+      { "min": 9,  "max": 10, "modelo": "opus",   "esfuerzo": "high" },
+      { "min": 11, "max": 12, "modelo": "opus",   "esfuerzo": "xhigh", "max_si_riesgo_2": true }
+    ]
+  },
+
+  "reglas": {
+    "riesgo_2_minimo": { "modelo": "sonnet", "esfuerzo": "high" },
+    "riesgo_2_revision_opus": true,
+    "dominios_opus": ["seguridad", "criptografía", "autenticación/autorización", "pagos", "borrado de datos"],
+    "implementacion_dominio_opus_con_diseno_aprobado": { "modelo": "sonnet", "esfuerzo": "high" },
+    "concurrencia_o_intermitente_opus": true,
+    "solo_lectura_haiku": true,
+    "en_duda_nivel_inferior": true
+  },
+
+  "nivel_por_defecto": { "modelo": "sonnet", "esfuerzo": "medium" },
+
+  "agentes": {
+    "haiku": "portero-ligero",
+    "sonnet": "portero-estandar",
+    "opus": "portero-experto",
+    "fable": "portero-experto"
+  },
+
+  "escalada": {
+    "max_por_subtarea": 2,
+    "siguiente": {
+      "haiku":  { "modelo": "sonnet", "esfuerzo": "medium" },
+      "sonnet": { "modelo": "opus",   "esfuerzo": "high" },
+      "opus":   null
+    },
+    "_nota_opus": "Si Opus falla, el Portero para y pregunta. Si 'fable.habilitado' es true, ofrece Fable como opción en esa pregunta."
+  },
+
+  "confirmacion": {
+    "pedir": true,
+    "max_subtareas_sin_confirmar": 6,
+    "esfuerzos_opus_que_requieren_confirmacion": ["xhigh", "max"],
+    "fable_requiere_confirmacion": true
+  },
+
+  "delegacion": {
+    "lineas_max_para_hacerlo_el_portero": 3,
+    "llamadas_max_de_reconocimiento": 3,
+    "lineas_max_seccion_datos": 40,
+    "lineas_max_seccion_datos_diseno": 80
+  },
+
+  "verificacion": {
+    "siempre": true,
+    "modelo": "haiku",
+    "esfuerzo": "low",
+    "revision_final_riesgo_2": { "modelo": "opus", "esfuerzo": "high" }
+  },
+
+  "fable": {
+    "habilitado": false,
+    "esfuerzo": "high",
+    "_uso": "Si se habilita: (1) se ofrece como último recurso cuando Opus falla; (2) sustituye a Opus 'max' en subtareas de puntaje 11-12 con riesgo 2. Siempre pide confirmación."
+  },
+
+  "precios_usd_por_millon": {
+    "_fuente": "Precios de lista de la API de Anthropic (caché del 2026-11-03). Solo se usan para estimar el ahorro relativo; actualízalos si cambian.",
+    "haiku":  { "entrada": 0.10, "salida": 0.50 },
+    "sonnet": { "entrada": 2.00, "salida": 10.00 },
+    "opus":   { "entrada": 4.00, "salida": 20.00 },
+    "fable":  { "entrada": 8.00, "salida": 40.00 }
+  },
+
+  "aprendizaje": {
+    "min_muestras_para_sugerir": 5,
+    "umbral_tasa_escalada": 0.30,
+    "umbral_sobredimensionada": 0.30
+  }
+}

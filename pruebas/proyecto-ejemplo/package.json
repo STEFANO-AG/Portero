@@ -1,0 +1,8 @@
+{
+  "name": "proyecto-ejemplo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Proyecto de juguete para probar los planes de El Portero",
+  "scripts": { "test": "node --test" },
+  "dependencies": { "express": "^4.19.2", "express-session": "^1.18.0" }
+}
