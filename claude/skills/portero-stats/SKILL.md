@@ -9,4 +9,4 @@ allowed-tools: Bash(bash "${CLAUDE_SKILL_DIR}/portero-stats.sh" *)
 
 Muestra al usuario el informe siguiente **tal cual**: ya está en español y en Markdown. No añadas análisis propio. Si el informe dice que no hay datos o que no se pudo calcular, añade solo una línea con la causa probable.
 
-!`bash "${CLAUDE_SKILL_DIR}/portero-stats.sh"`
+!`bash "${CLAUDE_SKILL_DIR}/portero-stats.sh" "${CLAUDE_PROJECT_DIR}"`

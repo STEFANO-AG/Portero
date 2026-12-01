@@ -14,6 +14,7 @@ RAIZ_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(RAIZ_REPO, "claude")
 sys.path.insert(0, os.path.join(SRC, "portero", "scripts"))
 sys.path.insert(0, os.path.join(RAIZ_REPO, "herramientas"))
+sys.path.insert(0, os.path.join(RAIZ_REPO, "pruebas"))
 
 import registrar  # noqa: E402
 import stats  # noqa: E402
@@ -226,7 +227,7 @@ class TestValidar(unittest.TestCase):
         self.assertIn("sin huecos", " ".join(validar.validar(self.raiz).errores))
 
     def test_detecta_dos_puntos_en_comando_inyectado(self):
-        self.editar("skills/portero/SKILL.md", '!`bash "${CLAUDE_SKILL_DIR}/portero.sh" contexto`',
+        self.editar("skills/portero/SKILL.md", '!`bash "${CLAUDE_SKILL_DIR}/portero.sh" contexto "${CLAUDE_PROJECT_DIR}"`',
                     '!`cat "${CLAUDE_SKILL_DIR}/../../portero/config.json"`')
         errores = " ".join(validar.validar(self.raiz).errores)
         self.assertIn("contiene '..'", errores)
@@ -239,6 +240,134 @@ class TestValidar(unittest.TestCase):
     def test_detecta_dolar_posicional_en_skill(self):
         self.editar("skills/portero/SKILL.md", "# El Portero\n", "# El Portero\nCuesta $1.\n")
         self.assertIn("argumento", " ".join(validar.validar(self.raiz).errores))
+
+
+class TestPlugin(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.repo = os.path.join(self.dir, "repo")
+        shutil.copytree(RAIZ_REPO, self.repo, ignore=shutil.ignore_patterns(".git", "pruebas", "dist"))
+        self.raiz = os.path.join(self.repo, "claude")
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def test_manifiestos_validos(self):
+        v = validar.validar(self.raiz)
+        self.assertEqual(v.errores, [])
+        self.assertTrue(any(m.startswith("plugin portero") for m in v.ok))
+
+    def test_detecta_version_desincronizada(self):
+        with open(os.path.join(self.repo, "VERSION"), "w") as f:
+            f.write("9.9.9\n")
+        self.assertIn("no coincide con VERSION", " ".join(validar.validar(self.raiz).errores))
+
+    def test_detecta_source_incorrecto(self):
+        ruta = os.path.join(self.repo, ".claude-plugin", "marketplace.json")
+        with open(ruta, encoding="utf-8") as f:
+            mk = json.load(f)
+        mk["plugins"][0]["source"] = "./otro"
+        with open(ruta, "w", encoding="utf-8") as f:
+            json.dump(mk, f)
+        self.assertIn("marketplace.json", " ".join(validar.validar(self.raiz).errores))
+
+    def test_config_compacta_sin_notas_ni_precios(self):
+        c = registrar.comun.config_compacta(registrar.comun.cargar_config(CONFIG))
+        self.assertNotIn("_nota", c)
+        self.assertNotIn("precios_usd_por_millon", c)
+        self.assertIn("rubrica:", c)
+        self.assertIn("reglas:", c)
+
+
+@unittest.skipIf(shutil.which("bash") is None, "requiere bash")
+class TestLanzador(unittest.TestCase):
+    """Dónde lee config y escribe el log el lanzador, según cómo esté instalado El Portero."""
+
+    LINEA = ("id=1 | subtarea=x | puntaje=1 | modelo=haiku | esfuerzo=low | escaladas=0 | "
+             "resultado=completado | intentos=haiku:low:100:completado\n")
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.home = os.path.join(self.dir, "home")
+        self.proyecto = os.path.join(self.dir, "proyecto")
+        os.makedirs(self.home)
+        os.makedirs(self.proyecto)
+        self.env = dict(os.environ, HOME=self.home)
+        self.env.pop("CLAUDE_CONFIG_DIR", None)
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def lanzar(self, raiz, *args, entrada=None):
+        r = subprocess.run(["bash", os.path.join(raiz, "skills", "portero", "portero.sh")] + list(args),
+                           input=entrada, cwd=self.proyecto, env=self.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return r.stdout
+
+    def test_modo_plugin_usa_la_carpeta_global(self):
+        out = self.lanzar(SRC, "contexto", self.proyecto)
+        self.assertIn("Modo: plugin", out)
+        self.assertIn("portero:portero-ligero", out)
+        self.assertIn(os.path.join(SRC, "portero", "config.json"), out)  # sin config propia: la del plugin
+        self.lanzar(SRC, "registrar", self.proyecto, entrada=self.LINEA)
+        self.assertTrue(os.path.isfile(os.path.join(self.home, ".claude", "portero", "log.jsonl")))
+        self.assertFalse(os.path.exists(os.path.join(SRC, "portero", "log.jsonl")))
+        self.assertIn("1 subtareas", self.lanzar(SRC, "stats", self.proyecto))
+
+    def test_config_del_proyecto_manda(self):
+        dest = os.path.join(self.proyecto, ".claude", "portero")
+        os.makedirs(dest)
+        shutil.copy(CONFIG, dest)
+        out = self.lanzar(SRC, "contexto", self.proyecto)
+        self.assertIn(os.path.join(dest, "config.json"), out)
+        self.lanzar(SRC, "registrar", self.proyecto, entrada=self.LINEA)
+        self.assertTrue(os.path.isfile(os.path.join(dest, "log.jsonl")))
+
+    def test_instalacion_clasica_usa_su_raiz(self):
+        r = subprocess.run(["bash", os.path.join(RAIZ_REPO, "instalar.sh"), "--personal"],
+                           cwd=self.proyecto, env=self.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        raiz = os.path.join(self.home, ".claude")
+        out = self.lanzar(raiz, "contexto", self.proyecto)
+        self.assertIn("Modo: instalación", out)
+        self.assertIn("- Subagentes: portero-ligero", out)
+        self.lanzar(raiz, "registrar", self.proyecto, entrada=self.LINEA)
+        self.assertTrue(os.path.isfile(os.path.join(raiz, "portero", "log.jsonl")))
+
+    def test_stats_sin_proyecto_no_falla(self):
+        out = subprocess.run(["bash", os.path.join(SRC, "skills", "portero-stats", "portero-stats.sh")],
+                             cwd=self.proyecto, env=self.env, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0)
+        self.assertIn("Todavía no hay datos", out.stdout)
+
+
+class TestResumenE2E(unittest.TestCase):
+    """El resumidor de transcripciones que alimenta el benchmark."""
+
+    def test_detecta_llamadas_paralelas_estado_y_coste(self):
+        import e2e_resumen
+        bloque = "### RESULTADO_PORTERO\nestado: completado\nnecesita_escalar: no\n<usage>subagent_tokens: 1234</usage>"
+        eventos = [
+            {"type": "assistant", "parent_tool_use_id": None, "message": {"id": "m1", "content": [
+                {"type": "tool_use", "id": "t1", "name": "Agent",
+                 "input": {"subagent_type": "portero:portero-ligero", "model": "haiku", "effort": "low"}},
+                {"type": "tool_use", "id": "t2", "name": "Agent",
+                 "input": {"subagent_type": "portero:portero-ligero", "model": "haiku", "effort": "low"}}]}},
+            {"type": "assistant", "parent_tool_use_id": "t1", "message": {"id": "sub", "content": [
+                {"type": "tool_use", "id": "x", "name": "Agent", "input": {}}]}},
+            {"type": "user", "parent_tool_use_id": None, "message": {"content": [
+                {"type": "tool_result", "tool_use_id": "t1", "content": bloque},
+                {"type": "tool_result", "tool_use_id": "t2", "content": [{"type": "text", "text": "estado: fallido"}]}]}},
+            {"type": "result", "total_cost_usd": 0.5, "num_turns": 3,
+             "modelUsage": {"claude-haiku-5-5": {"costUSD": 0.01}, "claude-sonnet-5-5": {"costUSD": 0.49}}},
+        ]
+        r = e2e_resumen.resumir(eventos)
+        self.assertEqual(r["coste_usd"], 0.5)
+        self.assertEqual(len(r["llamadas"]), 2)  # la llamada del subagente anidado no cuenta
+        self.assertTrue(all(ll["paralelo"] for ll in r["llamadas"]))
+        self.assertEqual([ll["estado"] for ll in r["llamadas"]], ["completado", "fallido"])
+        self.assertEqual(r["llamadas"][0]["tokens"], 1234)
+        self.assertEqual(r["coste_por_modelo"]["claude-sonnet-5-5"], 0.49)
 
 
 @unittest.skipIf(shutil.which("bash") is None, "requiere bash")

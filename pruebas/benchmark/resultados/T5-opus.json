@@ -1,0 +1,19 @@
+{
+  "coste_usd": 0.3735386,
+  "coste_por_modelo": {
+    "claude-opus-5-5": 0.3735
+  },
+  "turnos": 13,
+  "error": false,
+  "llamadas": [],
+  "reporte": "La API ya tiene errores tipados en los cuatro puntos que pediste, y `npm test` pasa los 20 tests, incluidos los 2 que ya existían. No he hecho commit.\n\n**`src/api/errores.js`**\n- Exporta `AppError`, `ErrorValidacion` (400, `'validacion'`), `ErrorNoEncontrado` (404, `'no_encontrado'`) y `ErrorConflicto` (409, `'conflicto'`), además de `manejarError`. Cada subclase recibe `(mensaje, detalles)` y `detalles` solo aparece si se pasa.\n- `manejarError` responde a un `AppError` con su `status` y `{ error: { codigo, mensaje, detalles? } }`.\n- Cualquier otro error da 500 con `{ error: { codigo: 'interno', mensaje: 'Error interno' } }`. El error original solo se escribe en `console.error`; el cliente no ve su mensaje.\n- Los errores antiguos con `err.tipo` siguen dando 400, 404 y 409. Un `tipo` que no sea uno de esos tres da 500.\n\n**`src/registro/formulario.js`**: `registrar()` lanza `ErrorValidacion('Datos de registro no válidos', errores)` en vez de devolver `{ ok: false }`. Si va bien sigue devolviendo `{ ok: true, id }`.\n\n**`src/registro/repositorio.js`**: `crear()` lanza `ErrorConflicto` si ya existe ese email, sin distinguir mayúsculas e ignorando espacios al principio y al final. El email se guarda tal como llega.\n\n**Tests**: he añadido `test/errores.test.js` (subclases, detalles opcionales, 500 sin filtrar el mensaje, errores antiguos) y `test/registro.test.js` (validación con `detalles`, caso correcto, email duplicado con mayúsculas distintas). Como `express` no está instalado, los tests prueban `manejarError` con una respuesta simulada, no con peticiones HTTP reales.\n\nCosas que he decidido sin que lo pidieras:\n- **Formato de los errores antiguos:** ahora usan el mismo formato `{ error: { codigo, mensaje } }`, con un mensaje genérico fijo. Antes devolvían un texto suelto como `'Bad request'`. Si algún cliente dependía de ese texto, verá el cambio.\n- **Cabeceras ya enviadas:** si ya se enviaron las cabeceras, `manejarError` pasa el error a `next(err)`, que es lo que recomienda Express.",
+  "nombre": "T5",
+  "modo": "opus",
+  "tarea": "Introduce errores tipados en la API. 1) En src/api/errores.js exporta, además de manejarError, la clase AppError (propiedades status, codigo, mensaje y detalles opcional) y sus subclases ErrorValidacion (400, codigo 'validacion'), ErrorNoEncontrado (404, 'no_encontrado') y ErrorConflicto (409, 'conflicto'); cada subclase recibe (mensaje, detalles). 2) manejarError debe responder a un AppError con su status y el cuerpo { error: { codigo, mensaje, detalles } } (detalles solo si existe), y a cualquier otro error con 500 y { error: { codigo: 'interno', mensaje: 'Error interno' } }, sin filtrar el mensaje original; los errores antiguos con err.tipo deben seguir dando 400, 404 y 409. 3) registrar() de src/registro/formulario.js debe lanzar ErrorValidacion con detalles igual a la lista de errores en vez de devolver { ok: false }; si va bien sigue devolviendo { ok: true, id }. 4) crear() de src/registro/repositorio.js debe lanzar ErrorConflicto si ya existe un usuario con ese email, sin distinguir mayúsculas. Añade tests de todo.",
+  "duracion_s": 65,
+  "tests_propios": "# pass 20 # fail 0",
+  "aceptacion": "# pass 6 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "3 files changed, 73 insertions(+), 6 deletions(-)",
+  "log_portero": []
+}

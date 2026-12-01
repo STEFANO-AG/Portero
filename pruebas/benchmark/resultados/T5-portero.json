@@ -1,0 +1,100 @@
+{
+  "coste_usd": 0.28561921500000004,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.2849,
+    "claude-haiku-5-5": 0.0007
+  },
+  "turnos": 6,
+  "error": false,
+  "llamadas": [
+    {
+      "id": "toolu_013L2BQzRyHrDn5udw1mZcyQ",
+      "mensaje": "msg_011ChbNPvc77Pz5JFJxfPM64",
+      "subagente": "portero:portero-estandar",
+      "modelo": "sonnet",
+      "esfuerzo": "medium",
+      "fondo": false,
+      "descripcion": "Errores tipados en la API",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 18980,
+      "paralelo": false
+    },
+    {
+      "id": "toolu_019ikrVLvcWeqztaE57RPTjE",
+      "mensaje": "msg_011ChbNUeytz9g1un6F7RrMB",
+      "subagente": "portero:portero-ligero",
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "fondo": false,
+      "descripcion": "Verificar tests",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 7554,
+      "paralelo": false
+    }
+  ],
+  "reporte": "## Reporte del Portero\nLos errores tipados ya están en la API. `errores.js` exporta `AppError`, `ErrorValidacion`, `ErrorNoEncontrado` y `ErrorConflicto`. `manejarError` responde con `{ error: { codigo, mensaje, detalles? } }`, y los errores con `err.tipo` siguen dando 400, 404 y 409. `registrar()` lanza `ErrorValidacion` con la lista de errores como detalles. `crear()` lanza `ErrorConflicto` si el email ya existe, sin distinguir mayúsculas. Hay tests nuevos en `errores.test.js` y `repositorio.test.js`, y `formulario.test.js` está ampliado y actualizado.\n\n| # | Subtarea | Modelo | Esfuerzo | Escaladas | Resultado |\n|---|---|---|---|---|---|\n| 1 | Implementación y tests | Sonnet | medium | 0 | Completado |\n| 2 | Verificación | Haiku | low | 0 | Completado |\n\n**Verificación:** `npm test` pasa con 11 de 11 tests. El proyecto no tiene linter ni build. · **Revisión Opus:** no aplica, no hay subtareas de riesgo 2.\n\n### Ahorro estimado\nCoste de los subagentes ≈ **$0.0619**. Con Opus para todo habría sido ≈ $0.1698, así que el ahorro ronda el **64 %**. Es una estimación y no incluye los turnos del propio Portero.\n\n**Pendiente o riesgos:**\n- **Cuerpo de error:** el cuerpo de error cambia de `{ error: 'texto' }` a `{ error: { codigo, mensaje, detalles } }`. Cualquier cliente que lea el formato antiguo tendrá que adaptarse.\n- **Errores antiguos con `err.tipo`:** usan `err.message` como mensaje, o el propio tipo si no hay mensaje.\n- **`reiniciar()` en el repositorio:** el subagente añadió esta función (no la pediste) para aislar los tests.",
+  "nombre": "T5",
+  "modo": "portero",
+  "tarea": "Introduce errores tipados en la API. 1) En src/api/errores.js exporta, además de manejarError, la clase AppError (propiedades status, codigo, mensaje y detalles opcional) y sus subclases ErrorValidacion (400, codigo 'validacion'), ErrorNoEncontrado (404, 'no_encontrado') y ErrorConflicto (409, 'conflicto'); cada subclase recibe (mensaje, detalles). 2) manejarError debe responder a un AppError con su status y el cuerpo { error: { codigo, mensaje, detalles } } (detalles solo si existe), y a cualquier otro error con 500 y { error: { codigo: 'interno', mensaje: 'Error interno' } }, sin filtrar el mensaje original; los errores antiguos con err.tipo deben seguir dando 400, 404 y 409. 3) registrar() de src/registro/formulario.js debe lanzar ErrorValidacion con detalles igual a la lista de errores en vez de devolver { ok: false }; si va bien sigue devolviendo { ok: true, id }. 4) crear() de src/registro/repositorio.js debe lanzar ErrorConflicto si ya existe un usuario con ese email, sin distinguir mayúsculas. Añade tests de todo.",
+  "duracion_s": 93,
+  "tests_propios": "# pass 11 # fail 0",
+  "aceptacion": "# pass 6 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "4 files changed, 75 insertions(+), 9 deletions(-)",
+  "log_portero": [
+    {
+      "fecha": "2026-12-01T17:06:23Z",
+      "ejecucion": "20261201-170623-dccd",
+      "tarea": "Errores tipados en la API con tests",
+      "id": 1,
+      "subtarea": "Implementar AppError, manejarError, registrar y crear con tests",
+      "puntaje": 5,
+      "desglose": {
+        "A": 1,
+        "Al": 1,
+        "P": 1,
+        "R": 1,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "sonnet",
+      "esfuerzo": "medium",
+      "escaladas": 0,
+      "modelo_final": "sonnet",
+      "esfuerzo_final": "medium",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 18980,
+      "sobredimensionada": false,
+      "tipo": "implementacion"
+    },
+    {
+      "fecha": "2026-12-01T17:06:23Z",
+      "ejecucion": "20261201-170623-dccd",
+      "tarea": "Errores tipados en la API con tests",
+      "id": 2,
+      "subtarea": "Verificar con npm test",
+      "puntaje": 1,
+      "desglose": {
+        "A": 0,
+        "Al": 0,
+        "P": 0,
+        "R": 0,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "escaladas": 0,
+      "modelo_final": "haiku",
+      "esfuerzo_final": "low",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 7554,
+      "sobredimensionada": false,
+      "tipo": "verificacion"
+    }
+  ]
+}

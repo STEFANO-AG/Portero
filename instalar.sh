@@ -160,4 +160,7 @@ abre una sesión nueva en ${proyecto:-cualquier proyecto}. Después:
   /portero --plan <tarea>   solo muestra el plan
   /portero-stats            estadísticas y sugerencias de calibración
 Configuración: ${config}
+
+Para tenerlo en todos tus proyectos sin copiar archivos, instálalo como plugin (ver README):
+  /plugin marketplace add STEFANO-AG/Portero    y después    /plugin install portero@portero
 FIN

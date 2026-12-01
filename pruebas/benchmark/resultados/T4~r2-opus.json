@@ -1,0 +1,19 @@
+{
+  "coste_usd": 0.35558619999999996,
+  "coste_por_modelo": {
+    "claude-opus-5-5": 0.3556
+  },
+  "turnos": 13,
+  "error": false,
+  "llamadas": [],
+  "reporte": "Ya están los reintentos y los tests pasan: 8 de 8 con `npm test`, contando los 6 nuevos del worker.\n\n**`src/colas/worker.js`**\n- Si el manejador lanza un error, el worker reintenta el mismo trabajo hasta 3 intentos en total. Entre uno y otro espera 10 ms y luego 20 ms; después del último no espera.\n- `trabajo.intentos` guarda el número del intento actual (1, 2 o 3), así que el manejador puede consultarlo.\n- Si sale bien, llama a `cola.completar` como antes. Si falla los 3, escribe un `console.error` y llama a `cola.fallar(trabajo, err)`.\n- He añadido un tercer parámetro opcional, `arrancarWorker(nombre, manejador, { esperar })`, para que los tests no tengan que esperar de verdad. Por defecto usa `setTimeout`.\n\n**`src/colas/cola.js`**\n- `fallar(trabajo, err)` saca el trabajo de `enCurso` y lo guarda en la lista de fallidos con un campo `error`. No suma a `procesados`.\n- `fallidos()` devuelve una copia de esa lista.\n\n**`test/worker.test.js`** comprueba estos casos:\n- Un trabajo que va bien a la primera se completa sin esperas.\n- Un trabajo que falla dos veces y luego va bien se completa, con esperas de 10 y 20 ms.\n- Un trabajo que falla 3 veces acaba en `fallidos()`, no suma a `procesados` y sale de `enCurso`.\n- Un trabajo fallido no impide procesar los siguientes.\n- Las esperas reales por defecto duran lo que deben.\n- `fallidos()` devuelve una copia.\n\n**Fallo que ya había en `cola.siguiente()` y que no he tocado:** el código lee `pendientes[0]`, espera a `reservar` y solo después hace `shift()`. Si hay varios workers a la vez, dos pueden coger el mismo trabajo y otro trabajo se pierde. Por eso los tests usan un solo worker. Se arregla sacando el trabajo con `shift()` antes del `await`. ¿Quieres que lo cambie?",
+  "nombre": "T4~r2",
+  "modo": "opus",
+  "tarea": "Añade reintentos al worker de src/colas/worker.js: si el manejador lanza un error, reintenta el mismo trabajo hasta 3 intentos en total, esperando 10 ms × 2^(intento-1) entre intentos. Si falla los 3, llama a cola.fallar(trabajo, err), una función nueva de src/colas/cola.js que saca el trabajo de enCurso y lo guarda en una lista que devuelve cola.fallidos(). Los trabajos que acaban bien se completan con cola.completar como ahora (procesados solo cuenta esos). Añade tests.",
+  "duracion_s": 59,
+  "tests_propios": "# pass 8 # fail 0",
+  "aceptacion": "# pass 3 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "2 files changed, 39 insertions(+), 6 deletions(-)",
+  "log_portero": []
+}

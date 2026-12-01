@@ -1,0 +1,19 @@
+{
+  "coste_usd": 0.33409279999999997,
+  "coste_por_modelo": {
+    "claude-opus-5-5": 0.3341
+  },
+  "turnos": 11,
+  "error": false,
+  "llamadas": [],
+  "reporte": "He añadido los reintentos al worker y `npm test` pasa entero (8 de 8: los 2 que ya había y 6 nuevos).\n\n**`src/colas/worker.js`**\n- Si el manejador lanza un error, el worker repite el mismo trabajo hasta 3 intentos en total. Entre intentos espera `10 ms × 2^(intento-1)`, es decir, 10 ms y luego 20 ms. No pasa al siguiente trabajo hasta terminar con este.\n- Si un intento acaba bien, llama a `cola.completar(trabajo)` como antes. Si fallan los 3, llama a `cola.fallar(trabajo, err)`.\n- Cada fallo se registra con su número de intento, por ejemplo `(intento 2/3)`.\n- Además, `trabajo.intentos` guarda el intento en curso; antes se quedaba siempre en 0.\n\n**`src/colas/cola.js`**\n- `fallar(trabajo, err)` saca el trabajo de `enCurso` y lo guarda como `{ trabajo, error }`. No suma a `procesados`.\n- `fallidos()` devuelve una copia de esa lista, así que modificar lo que devuelve no cambia la cola.\n\n**`test/worker.test.js`** comprueba estos casos:\n- Un trabajo que va bien a la primera.\n- Uno que va bien en el tercer intento.\n- Uno que falla 3 veces: acaba en `fallidos()` con su error y `procesados` sigue en 0.\n- El orden: se reintenta el trabajo A antes de pasar al B.\n- Las esperas de 10 y 20 ms, con `setTimeout` simulado para que el test no espere de verdad.\n- Que `fallidos()` devuelve una copia.\n\nComo la cola guarda su estado en el propio módulo, cada test la vuelve a cargar desde cero.\n\n**Un fallo que ya existía y que no he tocado:** `siguiente()` lee `pendientes[0]`, espera a `reservar()` y solo después hace `shift()`. Si dos workers lo llaman a la vez, los dos cogen el mismo trabajo y el siguiente de la lista desaparece sin procesarse. Por eso los tests usan un solo worker. Se arregla sacando el trabajo con `shift()` antes del `await` (y devolviéndolo a la cola si `reservar` falla). ¿Lo cambio?",
+  "nombre": "T4",
+  "modo": "opus",
+  "tarea": "Añade reintentos al worker de src/colas/worker.js: si el manejador lanza un error, reintenta el mismo trabajo hasta 3 intentos en total, esperando 10 ms × 2^(intento-1) entre intentos. Si falla los 3, llama a cola.fallar(trabajo, err), una función nueva de src/colas/cola.js que saca el trabajo de enCurso y lo guarda en una lista que devuelve cola.fallidos(). Los trabajos que acaban bien se completan con cola.completar como ahora (procesados solo cuenta esos). Añade tests.",
+  "duracion_s": 55,
+  "tests_propios": "# pass 8 # fail 0",
+  "aceptacion": "# pass 3 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "2 files changed, 36 insertions(+), 5 deletions(-)",
+  "log_portero": []
+}

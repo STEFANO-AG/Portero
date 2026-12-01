@@ -2,7 +2,26 @@
 
 Los planes se generaron con Claude Code 2.1.332 real (`pruebas/ejecutar-planes.sh`, modo `--plan`, sin ejecutar nada) sobre `pruebas/proyecto-ejemplo/`, un proyecto Node pequeño. Todos los planes se calcularon con **Sonnet** (`modelUsage` = `claude-sonnet-5-5`), como pide el frontmatter de la skill. Cada plan costó unos 0,10 $.
 
-Los planes de la última ronda están en [`resultados/`](resultados/) y los de la ronda 2 en [`resultados/ronda-2/`](resultados/ronda-2/). De la ronda 1 queda el resumen de abajo.
+Rondas guardadas:
+- [`resultados/`](resultados/): ronda 4, con el `SKILL.md` compacto de la versión 0.2.0.
+- [`resultados/ronda-3/`](resultados/ronda-3/): ronda 3.
+- [`resultados/ronda-2/`](resultados/ronda-2/): ronda 2.
+- De la ronda 1 queda el resumen de abajo.
+
+## Ronda 4 (versión 0.2.0: plugin y `SKILL.md` un 20 % más corto)
+
+Mismas decisiones que en la ronda 3:
+- 1 y 2: Haiku low.
+- 3: Sonnet medium (5).
+- 4: Opus high, por la regla de concurrencia.
+- 5: diseño Opus → Sonnet high → Sonnet medium → Haiku → revisión Opus, con confirmación.
+- 6: Sonnet medium con escalada, y confirmación porque cambia el formato de la API.
+
+El coste medio por plan bajó de 0,1048 $ a 0,0998 $ (−5 %). Un plan en modo plugin costó 0,098 $, frente a 0,113 $ en la versión 0.1.0.
+
+**De dónde sale el coste de un plan.** Una llamada a Claude Code que solo responde «OK» ya cuesta 0,048 $, porque escribe su propio prompt de sistema en caché. El resto (≈ 0,05-0,06 $) es la skill, la configuración, el reconocimiento y el texto del plan. Por eso adelgazar la skill solo puede ahorrar un porcentaje pequeño.
+
+Las pruebas de ejecución real (escalada, paralelo, riesgo 2, parcial, confirmación) están en [`caminos/resultados.md`](caminos/resultados.md) y el benchmark contra Opus en [`benchmark/resultados.md`](benchmark/resultados.md).
 
 ## Resultado final (ronda 3)
 

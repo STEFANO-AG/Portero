@@ -1,0 +1,100 @@
+{
+  "coste_usd": 0.13298407499999998,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.1298,
+    "claude-haiku-5-5": 0.0032
+  },
+  "turnos": 5,
+  "error": false,
+  "llamadas": [
+    {
+      "id": "toolu_01E9fKcssd22TDUVByqequmk",
+      "mensaje": "msg_011ChbN8iLWCK6c68mohhrwZ",
+      "subagente": "portero:portero-ligero",
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "fondo": false,
+      "descripcion": "Renombrar usr a user",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 7977,
+      "paralelo": false
+    },
+    {
+      "id": "toolu_01M3vdv5e6coVBFERqw6ezGJ",
+      "mensaje": "msg_011ChbN9ZCN9uCx77tU8xTCe",
+      "subagente": "portero:portero-ligero",
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "fondo": false,
+      "descripcion": "Verificar tests y diff",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 9485,
+      "paralelo": false
+    }
+  ],
+  "reporte": "## Reporte del Portero\nRenombré el parámetro `usr` a `user` en `nombreCompleto`, `esAdmin` y `saludo` de `src/utils.js`. Eran 7 líneas. El diff solo cambia ese identificador.\n\n| # | Subtarea | Modelo | Esfuerzo | Escaladas | Resultado |\n|---|---|---|---|---|---|\n| 1 | Renombrar `usr` → `user` | Haiku | low | 0 | completado |\n| 2 | Verificar tests y diff | Haiku | low | 0 | completado |\n\n**Verificación:** los 2 tests de `node --test` pasan. No hay linter ni build configurados.\n**Revisión Opus:** no aplica, porque ninguna subtarea tenía riesgo 2.\n\n### Ahorro estimado\nCoste de los subagentes ≈ **$0.0028**. Con Opus para todo habría sido ≈ **$0.1118**, así que el ahorro ronda el **98 %**. Es una estimación: no incluye los turnos del propio Portero.\n\n**Pendiente o riesgos:** ninguno grave. Ningún test cubre `src/utils.js`, así que la suite no verifica el renombrado. Lo comprobaron un grep sin coincidencias de `usr`, `node --check` y la lectura del diff.",
+  "nombre": "T1",
+  "modo": "portero",
+  "tarea": "Renombra el parámetro usr a user en todas las funciones de src/utils.js.",
+  "duracion_s": 41,
+  "tests_propios": "# pass 2 # fail 0",
+  "aceptacion": "# pass 2 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "1 file changed, 7 insertions(+), 7 deletions(-)",
+  "log_portero": [
+    {
+      "fecha": "2026-12-01T17:02:11Z",
+      "ejecucion": "20261201-170211-36a0",
+      "tarea": "Renombrar parametro usr a user en src/utils.js",
+      "id": 1,
+      "subtarea": "Renombrar usr a user en 3 funciones",
+      "puntaje": 1,
+      "desglose": {
+        "A": 0,
+        "Al": 0,
+        "P": 0,
+        "R": 1,
+        "C": 0,
+        "I": 0
+      },
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "escaladas": 0,
+      "modelo_final": "haiku",
+      "esfuerzo_final": "low",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 7977,
+      "sobredimensionada": false,
+      "tipo": "implementacion"
+    },
+    {
+      "fecha": "2026-12-01T17:02:11Z",
+      "ejecucion": "20261201-170211-36a0",
+      "tarea": "Renombrar parametro usr a user en src/utils.js",
+      "id": 2,
+      "subtarea": "Verificar tests y diff",
+      "puntaje": 0,
+      "desglose": {
+        "A": 0,
+        "Al": 0,
+        "P": 0,
+        "R": 0,
+        "C": 0,
+        "I": 0
+      },
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "escaladas": 0,
+      "modelo_final": "haiku",
+      "esfuerzo_final": "low",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 9485,
+      "sobredimensionada": false,
+      "tipo": "verificacion"
+    }
+  ]
+}

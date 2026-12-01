@@ -108,6 +108,25 @@ def leer_log(ruta=None):
     return entradas, invalidas
 
 
+CLAVES_SIN_USO_AL_PLANIFICAR = ("precios_usd_por_millon", "aprendizaje", "version")
+
+
+def config_compacta(config):
+    """La config sin notas ni claves que el Portero no usa al planificar, en JSON de una línea por sección."""
+    def limpiar(v):
+        if isinstance(v, dict):
+            return {k: limpiar(x) for k, x in v.items() if not k.startswith("_")}
+        if isinstance(v, list):
+            return [limpiar(x) for x in v]
+        return v
+    c = limpiar(config)
+    lineas = []
+    for k, v in c.items():
+        if k not in CLAVES_SIN_USO_AL_PLANIFICAR:
+            lineas.append("  %s: %s" % (k, json.dumps(v, ensure_ascii=False, separators=(",", ":"))))
+    return "\n".join(lineas)
+
+
 def pct(parte, total):
     return 0.0 if not total else 100.0 * parte / total
 
@@ -118,3 +137,15 @@ def fmt_pct(x):
 
 def fmt_num(n):
     return "{:,}".format(int(n)).replace(",", ".")
+
+
+if __name__ == "__main__":
+    import sys
+    if len(sys.argv) == 3 and sys.argv[1] == "--compacta":
+        cfg = cargar_config(sys.argv[2])
+        if not cfg:
+            sys.exit(1)
+        print(config_compacta(cfg))
+    else:
+        print("uso: comun.py --compacta RUTA_CONFIG", file=sys.stderr)
+        sys.exit(2)

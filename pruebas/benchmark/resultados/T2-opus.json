@@ -1,0 +1,19 @@
+{
+  "coste_usd": 0.199029,
+  "coste_por_modelo": {
+    "claude-opus-5-5": 0.199
+  },
+  "turnos": 8,
+  "error": false,
+  "llamadas": [],
+  "reporte": "`validarRegistro` ahora rechaza los emails con formato inválido, como «ana@» o «ana @ejemplo.com», y devuelve un error con campo `'email'`. He añadido los tests en `test/formulario.test.js` y `npm test` pasa: 5 de 5.\n\n**Cambio en `src/registro/formulario.js`:**\n- Si el email está vacío, sigue devolviendo «El email es obligatorio», como hasta ahora.\n- Si el email tiene contenido pero el formato no es válido, devuelve «El email no tiene un formato válido».\n- Se considera válido si tiene la forma `usuario@dominio.tld`: sin espacios, con una sola `@` y con al menos un punto en el dominio. He quitado el antiguo `TODO` de validar el formato.\n\n**Tests nuevos:**\n- **Formatos inválidos:** comprueban que se rechazan `ana@`, `ana @ejemplo.com`, `@ejemplo.com`, `ana`, `ana@ejemplo`, `ana@@ejemplo.com`, `ana@ejemplo..com` y un email con un espacio al final.\n- **Email vacío:** comprueban que `''` y `undefined` siguen dando el mismo error de obligatorio.\n- **Formatos válidos:** comprueban que se aceptan `ana@ejemplo.com` y `ana.lopez+test@correo.ejemplo.es`.\n\nUn efecto que conviene tener en cuenta: ahora también se rechaza un dominio sin punto, como `ana@localhost`.",
+  "nombre": "T2",
+  "modo": "opus",
+  "tarea": "En src/registro/formulario.js, validarRegistro debe rechazar también los emails con formato inválido (por ejemplo «ana@» o «ana @ejemplo.com»), devolviendo un error con campo 'email'. Los emails vacíos ya dan error y deben seguir dándolo. Añade tests de esto en test/.",
+  "duracion_s": 25,
+  "tests_propios": "# pass 5 # fail 0",
+  "aceptacion": "# pass 4 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "2 files changed, 29 insertions(+), 1 deletion(-)",
+  "log_portero": []
+}

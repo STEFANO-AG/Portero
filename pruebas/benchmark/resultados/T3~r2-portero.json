@@ -1,0 +1,101 @@
+{
+  "coste_usd": 0.33325334500000003,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.1417,
+    "claude-opus-5-5": 0.1908,
+    "claude-haiku-5-5": 0.0007
+  },
+  "turnos": 5,
+  "error": false,
+  "llamadas": [
+    {
+      "id": "toolu_01WzTtuXNkhaNXwxe8anddsd",
+      "mensaje": "msg_011ChbNPjZaz1WEvmc16FWWw",
+      "subagente": "portero:portero-experto",
+      "modelo": "opus",
+      "esfuerzo": "high",
+      "fondo": false,
+      "descripcion": "Arreglar carrera en colas",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 15453,
+      "paralelo": false
+    },
+    {
+      "id": "toolu_01URaQChwHGF8rT5XtYuVCa1",
+      "mensaje": "msg_011ChbNTxybTWNsJ9Tf4r7q5",
+      "subagente": "portero:portero-ligero",
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "fondo": false,
+      "descripcion": "Verificar tests de colas",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 7143,
+      "paralelo": false
+    }
+  ],
+  "reporte": "## Reporte del Portero\n**Causa:** `siguiente()` leía `pendientes[0]`, esperaba a `reservar()` y solo después hacía `shift()`. Durante esa espera, otros workers leían el mismo primer trabajo, así que se procesaba dos veces. Cada `shift()` quitaba además un trabajo distinto que nadie procesaba, y esos se perdían.\n\n**Arreglo:** ahora el trabajo se saca de la cola y se marca en curso antes del `await`. Si `reservar()` falla, el trabajo vuelve a la cola. La API pública no cambia y `worker.js` no se toca. El test nuevo está en `test/colas.test.js` y comprueba dos casos: dos `siguiente()` simultáneos y 4 workers con 20 trabajos. Falló con el código original (un trabajo se procesó 4 veces) y pasa con el arreglo.\n\n| # | Subtarea | Modelo | Esfuerzo | Escaladas | Resultado |\n|---|---|---|---|---|---|\n| 1 | Diagnóstico, arreglo y test | Opus | high | 0 | completado |\n| 2 | Verificación (`npm test`) | Haiku | low | 0 | completado |\n\n**Verificación:** `npm test` da 4 de 4 tests en verde. No hay linter ni build. · **Revisión Opus:** no aplica, porque ninguna subtarea tenía riesgo 2.\n\n### Ahorro estimado\nCoste de los subagentes ≈ **$0.1000**; con Opus para todo ≈ **$0.1446**; ahorro ≈ **31 %**. Es una estimación.\n\n**Pendiente o riesgos:**\n- **Fallo en el manejador:** si el manejador de un trabajo falla, `worker.js` nunca llama a `completar()`. El trabajo se queda en curso para siempre, sin reintento. Es un problema aparte que no he tocado, y los TODO de reintentos y persistencia siguen pendientes.\n- **Comprobación del fallo previo:** el experto no pudo usar `git stash`, así que verificó que el test fallaba ejecutándolo antes de aplicar el arreglo.",
+  "nombre": "T3~r2",
+  "modo": "portero",
+  "tarea": "En el sistema de colas (src/colas/) a veces dos workers procesan el mismo trabajo y otros trabajos se pierden. Encuentra la causa y arréglalo sin cambiar la API pública (encolar, siguiente, completar, estado y arrancarWorker). Añade un test que lo demuestre.",
+  "duracion_s": 85,
+  "tests_propios": "# pass 4 # fail 0",
+  "aceptacion": "# pass 1 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "1 file changed, 12 insertions(+), 3 deletions(-)",
+  "log_portero": [
+    {
+      "fecha": "2026-12-01T17:06:14Z",
+      "ejecucion": "20261201-170614-cbc8",
+      "tarea": "Arreglar carrera en cola de trabajos y anadir test",
+      "id": 1,
+      "subtarea": "Diagnosticar y arreglar carrera en siguiente y test",
+      "puntaje": 6,
+      "desglose": {
+        "A": 1,
+        "Al": 1,
+        "P": 2,
+        "R": 1,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "opus",
+      "esfuerzo": "high",
+      "escaladas": 0,
+      "modelo_final": "opus",
+      "esfuerzo_final": "high",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 15453,
+      "sobredimensionada": false,
+      "tipo": "implementacion"
+    },
+    {
+      "fecha": "2026-12-01T17:06:14Z",
+      "ejecucion": "20261201-170614-cbc8",
+      "tarea": "Arreglar carrera en cola de trabajos y anadir test",
+      "id": 2,
+      "subtarea": "Verificar con npm test",
+      "puntaje": 1,
+      "desglose": {
+        "A": 0,
+        "Al": 0,
+        "P": 0,
+        "R": 0,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "escaladas": 0,
+      "modelo_final": "haiku",
+      "esfuerzo_final": "low",
+      "resultado": "completado",
+      "confianza": "media",
+      "tokens": 7143,
+      "sobredimensionada": false,
+      "tipo": "verificacion"
+    }
+  ]
+}

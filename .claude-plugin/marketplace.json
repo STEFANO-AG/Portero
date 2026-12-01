@@ -1,0 +1,14 @@
+{
+  "name": "portero",
+  "description": "El Portero: enrutador de modelo y esfuerzo para Claude Code (Haiku, Sonnet, Opus).",
+  "owner": {
+    "name": "STEFANO-AG"
+  },
+  "plugins": [
+    {
+      "name": "portero",
+      "source": "./claude",
+      "description": "El Portero: enrutador de modelo y esfuerzo para Claude Code."
+    }
+  ]
+}

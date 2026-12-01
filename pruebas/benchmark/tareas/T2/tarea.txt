@@ -1,0 +1,1 @@
+En src/registro/formulario.js, validarRegistro debe rechazar también los emails con formato inválido (por ejemplo «ana@» o «ana @ejemplo.com»), devolviendo un error con campo 'email'. Los emails vacíos ya dan error y deben seguir dándolo. Añade tests de esto en test/.

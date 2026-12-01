@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Lanzador de /portero-stats: resuelve <raíz>/portero sin rutas con ".." (Claude Code las rechaza
-# en los comandos inyectados) y nunca termina con error, para no abortar la skill.
-dir_portero="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/portero"
-py="$(command -v python3 || command -v python || true)"
-if [ -z "$py" ]; then
-  echo "No se pudo calcular: falta python3. El log está en ${dir_portero}/log.jsonl"
-  exit 0
+# Lanzador de /portero-stats. Delega en el lanzador de /portero (misma resolución de config y log)
+# y nunca termina con error, para no abortar la skill.
+#   bash portero-stats.sh [PROYECTO]
+lanzador="$(cd "$(dirname "${BASH_SOURCE[0]}")/../portero" 2>/dev/null && pwd)/portero.sh"
+if [ -f "$lanzador" ]; then
+  bash "$lanzador" stats "${1:-$PWD}" || true
+else
+  echo "No se encuentra la skill portero junto a portero-stats (${lanzador})."
 fi
-"$py" "${dir_portero}/scripts/stats.py" "$@" 2>&1 || echo "stats.py terminó con error (log: ${dir_portero}/log.jsonl)"
 exit 0

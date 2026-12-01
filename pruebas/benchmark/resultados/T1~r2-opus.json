@@ -1,0 +1,19 @@
+{
+  "coste_usd": 0.10760459999999998,
+  "coste_por_modelo": {
+    "claude-opus-5-5": 0.1076
+  },
+  "turnos": 3,
+  "error": false,
+  "llamadas": [],
+  "reporte": "Cambié el parámetro `usr` por `user` en `src/utils.js`, en las tres funciones que lo usaban: `nombreCompleto`, `esAdmin` y `saludo`. Fueron 7 líneas, entre las firmas y todos los usos dentro de cada función. `formatearFecha` no tenía ese parámetro y quedó igual.\n\nBusqué `usr` en el resto del repositorio y no aparece en ningún otro sitio. No ejecuté tests.",
+  "nombre": "T1~r2",
+  "modo": "opus",
+  "tarea": "Renombra el parámetro usr a user en todas las funciones de src/utils.js.",
+  "duracion_s": 11,
+  "tests_propios": "# pass 2 # fail 0",
+  "aceptacion": "# pass 2 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "1 file changed, 7 insertions(+), 7 deletions(-)",
+  "log_portero": []
+}

@@ -1,29 +1,31 @@
 # Caso 5: Migra la autenticación de sesiones a JWT
 
 ## Plan del Portero
-**Tarea:** Migrar la autenticación de sesiones a JWT · **Puntaje global:** 10/12 (A2/Al1/P1/R2/C2/I0 → dominio Opus) · **Modo:** --plan
+**Tarea:** Migrar la autenticación de sesiones (express-session) a JWT · **Puntaje global:** 8/12 (dominio Opus: autenticación) · **Modo:** --plan
 
-Reconocimiento: el código de auth está en `src/auth/sesiones.js` y `src/auth/login.js`. También lo usan `src/app.js` y `package.json`, que declara las dependencias. Hay un solo test, `test/formulario.test.js`, y no cubre auth. No hay git.
+Reconocimiento: el código de auth es pequeño y son 5 archivos o menos (`src/auth/sesiones.js` 20 líneas, `src/auth/login.js` 17, `src/app.js` 14, `package.json`). No hace falta exploración con Haiku.
 
 | # | Subtarea | Puntaje (A/Al/P/R/C/I) | Modelo | Esfuerzo | Ejecución | Justificación |
 |---|---|---|---|---|---|---|
-| 1 | Diseño de la migración. Decide la librería JWT, la expiración, los refresh tokens, dónde se guarda el token, la revocación y qué pasa con las sesiones existentes. Propone subtareas. | 10 (2/1/1/2/2/0) | Opus | high | serie | Dominio auth, así que las decisiones van a Opus. Las rutas ya están localizadas, por lo que se omite la exploración con Haiku. |
-| 2 | Implementar JWT en `sesiones.js` y `login.js`: emitir y verificar tokens, y quitar el almacén de sesiones. | provisional, ~7 (1/1/1/2/1/0) | Sonnet | high | serie, tras 1 | R=2 y diseño ya aprobado por Opus (`implementacion_dominio_opus_con_diseno_aprobado`). |
-| 3 | Adaptar el middleware y las rutas de `src/app.js`, y añadir la dependencia en `package.json`. | provisional, ~5 (1/1/1/2/1/0) | Sonnet | high | serie, tras 2 | R=2 sube el mínimo a Sonnet high. Se puede fusionar con la 2 según el diseño. |
-| 4 | Tests de emisión, verificación, expiración y token inválido. | provisional, ~5 (1/1/1/1/1/0) | Sonnet | medium | paralelo con 3 | Hay que escribir lógica nueva. |
-| 5 | Verificación: tests, linter y build. | 1 | Haiku | low | serie | Se modificaron archivos. |
-| 6 | Revisión final del diff. No hay git, así que se revisarán los archivos tocados. | 10 | Opus | high | serie | R=2 obliga a la revisión final con Opus. |
+| 1 | Diseño de la migración. Decide dónde viaja el token, algoritmo, secreto, expiración, logout/revocación y si hay refresh. Define también la interfaz de `requiereLogin` y qué cambia en `/perfil`. | 2/1/1/2/1/0 = 7 | Opus | high | Primero | Dominio autenticación: las decisiones van a Opus. |
+| 2 | Implementar el diseño en `src/auth/sesiones.js`, `src/auth/login.js`, `src/app.js` y `package.json` (sustituir `express-session` por `jsonwebtoken`). | 1/1/1/2/1/0 = 6 | Sonnet | high | Tras 1 | R=2: mínimo Sonnet high. Implementa un diseño que Opus ya aprobó. |
+| 3 | Tests de login, ruta protegida, token inválido, token expirado y logout. Los archivos nuevos van en `test/`. | 1/1/1/1/1/0 = 5 | Sonnet | medium | Tras 2 | Lógica nueva con tests. |
+| 4 | Verificación: ejecutar tests, linter y build sobre lo modificado. | 0/1/0/0/0/0 = 1 | Haiku | low | Tras 3 | Mecánica y de solo lectura. |
+| 5 | Revisión final del `git diff`: seguridad del manejo del token, secreto por defecto y expiración. | 2/1/1/2/1/0 = 7 | Opus | high | Tras 4 | Obligatoria por R=2 y por ser dominio de seguridad. |
 
-**Dependencias:** 1 → 2 → (3 ‖ 4) → 5 → 6
-**Reglas aplicadas:** dominio Opus (auth), R=2 (Sonnet high como mínimo más revisión Opus), diseño con Opus por puntaje global ≥9.
-**Avisos:**
-- Las subtareas 2 a 4 son provisionales. Las concreto y puntúo con el diseño de la 1.
-- **Pediría confirmación antes de implementar** (el plan lo exige salvo con `--auto`). El diseño decidirá cosas visibles, como invalidar las sesiones activas y cambiar cómo se guarda el cliente, y puede cambiar permisos.
-- Supuestos a validar: el servidor es Node, como indica `package.json`. Los tokens se firman con un secreto o clave por variable de entorno. No hay clientes externos que dependan de la cookie de sesión.
-- Sin git no hay `git diff` ni forma sencilla de revertir. Recomiendo copiar `src/` antes de ejecutar.
-- Tokens y ahorro: sin datos de calibración. Calculo que casi todo el gasto irá a Opus (diseño y revisión), con ahorro moderado.
+**Dependencias:** 1 → 2 → 3 → 4 → 5. No hay paralelismo útil, porque todo depende del diseño y toca los mismos archivos.
+**Reglas aplicadas:** dominio Opus para las decisiones, Sonnet high para implementar con el diseño aprobado, R=2 con revisión final de Opus, y escalada máx. 2 por subtarea.
+**Supuestos y avisos:**
+- El token pasa de cookie de sesión a cabecera `Authorization: Bearer`. Es un cambio visible para los clientes.
+- `POST /login` devolverá `{ token }`. El logout pasa a ser del lado del cliente, salvo que el diseño decida una lista de revocación.
+- La expiración se mantiene en 8 h, como el `maxAge` actual.
+- El secreto por defecto `'cambiar-esto'` no se debería conservar. El diseño puede exigir `JWT_SECRET` y fallar si falta.
+- Hay 12 archivos con cambios sin confirmar en el repositorio. Conviene confirmarlos o guardarlos antes de ejecutar, para que el diff de la revisión sea limpio.
+- No hay variables de entorno que pisen el enrutado.
+
+**Confirmación:** sí. Los supuestos cambian el comportamiento visible (cookie → Bearer, logout, formato de respuesta de `/login`). Tras el diseño de la subtarea 1 se mostrará el plan actualizado antes de implementar.
 
 Modo --plan: no se ha ejecutado nada.
 
 ---
-_Modelos usados: claude-sonnet-5-5 · coste reportado: $0.1103_
+_Modelos usados: claude-sonnet-5-5 · coste reportado: $0.1115_

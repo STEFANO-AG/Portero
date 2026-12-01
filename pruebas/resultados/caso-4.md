@@ -1,24 +1,21 @@
 # Caso 4: Hay una condición de carrera intermitente en el sistema de colas: a veces dos workers procesan el mismo trabajo
 
 ## Plan del Portero
-**Tarea:** Diagnosticar y arreglar la condición de carrera intermitente por la que dos workers procesan el mismo trabajo · **Puntaje global:** 9/12 · **Modo:** --plan
+**Tarea:** Corregir la condición de carrera intermitente en las colas, por la que dos workers procesan el mismo trabajo · **Puntaje global:** 6/12 (sube a Opus por regla) · **Modo:** --plan
 
 | # | Subtarea | Puntaje (A/Al/P/R/C/I) | Modelo | Esfuerzo | Ejecución | Justificación |
 |---|---|---|---|---|---|---|
-| 1 | Diagnosticar la causa en `src/colas/cola.js` y `src/colas/worker.js`, corregirla y añadir un test que la demuestre | 9 (1/1/2/2/2/1→ ver nota) | Opus | high | serie | Concurrencia y bug intermitente: regla 4, mínimo Opus high. R=2 porque afecta a la integridad del procesamiento |
-| 2 | Verificar: tests, linter y build de los archivos modificados | 1 (0/0/0/0/1/0) | Haiku | low | tras 1 | Verificación barata, solo lectura |
-| 3 | Revisión final del diff con Opus | 9 (1/1/2/2/2/0 → Opus high por regla) | Opus | high | tras 2 | Se añade por R=2 |
+| 1 | Diagnosticar y corregir la reclamación no atómica de trabajos, y añadir un test de concurrencia. Archivos: `src/colas/cola.js` y `src/colas/worker.js`, más el archivo de tests que corresponda. | 1/1/2/1/1/0 = 6 | Opus | high | Primero | Es un bug intermitente entre procesos. La regla `concurrencia_o_intermitente_opus` obliga a Opus high como mínimo. Diagnóstico y arreglo van juntos. |
+| 2 | Verificar: ejecutar tests y linter relacionados con los archivos modificados. | 0/0/0/0/0/0 = 0 | Haiku | low | Después de la 1 | Es mecánico y solo lee. |
 
-**Nota sobre el puntaje de la subtarea 1:** el desglose real es A=1, Al=1, P=2, R=2, C=1, I=0, que suma 7. Normalmente daría Sonnet high. La regla 4 de concurrencia o intermitente sube el mínimo a Opus high. Además, R=2 exige la revisión final con Opus. El puntaje global de la tarea (9) coincide con ese nivel.
-
-**Dependencias:** 1 → 2 → 3
-**Reglas aplicadas:** concurrencia o intermitente (Opus high como mínimo), R=2 (revisión final con Opus), diagnóstico y arreglo en la misma subtarea.
-**Reconocimiento:** solo hay dos archivos de colas (`src/colas/cola.js` y `src/colas/worker.js`), así que no hace falta una exploración previa. Opus recibirá las rutas directamente.
-**Supuestos:** el arreglo debe mantener la API pública actual de la cola. No cambia comportamiento visible.
-**Confirmación:** no haría falta. Hay 3 subtareas, ninguna usa xhigh, max ni Fable, y ningún supuesto cambia comportamiento visible.
-**Avisos:** el directorio no es un repositorio git, así que la revisión final tendrá que comparar los archivos directamente, sin `git diff`. Conviene que la subtarea 1 guarde copias de los originales o liste los cambios en DATOS.
+**Dependencias:** la 2 depende de la 1. · **Reglas aplicadas:** `concurrencia_o_intermitente_opus`, `solo_lectura_haiku` (la verificación) y `en_duda_nivel_inferior` (R=1, así que no hay revisión final de Opus). · **Supuestos y avisos:**
+- Hice un reconocimiento de una sola llamada. Solo encontré `src/colas/worker.js` y `src/colas/cola.js`, así que no hace falta una exploración previa con Haiku.
+- Supongo que la corrección es de **atomicidad en la reclamación del trabajo** (un lock, un compare-and-set o un `UPDATE ... WHERE estado='pendiente'`). No cambia la API pública ni el comportamiento visible.
+- Si el diagnóstico apunta a que el almacén externo (Redis o base de datos) necesita un cambio de esquema o de semántica, el experto debe parar y avisar, no decidirlo en silencio.
+- Hay 12 archivos con cambios sin confirmar en el repositorio. Los subagentes deben tocar solo los archivos listados.
+- No hay variables de entorno que pisen el enrutado. · **Confirmación:** no (2 subtareas, Opus high y sin cambios de comportamiento visible).
 
 Modo --plan: no se ha ejecutado nada.
 
 ---
-_Modelos usados: claude-sonnet-5-5 · coste reportado: $0.0967_
+_Modelos usados: claude-sonnet-5-5 · coste reportado: $0.0965_

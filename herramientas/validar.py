@@ -223,8 +223,48 @@ def validar_config(v, raiz):
                                                        else "desactivado"))
 
 
+def validar_plugin(v, raiz):
+    """Si <raiz> es también la raíz de un plugin, comprueba el manifiesto y el marketplace del repo."""
+    ruta = os.path.join(raiz, ".claude-plugin", "plugin.json")
+    if not os.path.isfile(ruta):
+        return
+    n_err = len(v.errores)
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            p = json.load(f)
+    except (OSError, ValueError) as e:
+        return v.error("plugin.json: %s" % e)
+    if p.get("name") != "portero":
+        v.error("plugin.json: name debe ser 'portero' (los subagentes se llaman portero:portero-*)")
+    if not re.match(r"^\d+\.\d+\.\d+$", str(p.get("version", ""))):
+        v.error("plugin.json: version debe ser X.Y.Z")
+    repo = os.path.dirname(os.path.abspath(raiz))
+    ruta_version = os.path.join(repo, "VERSION")
+    if os.path.isfile(ruta_version):
+        with open(ruta_version, encoding="utf-8") as f:
+            version = f.read().strip()
+        if version != p.get("version"):
+            v.error("plugin.json: version %s no coincide con VERSION %s" % (p.get("version"), version))
+    ruta_mk = os.path.join(repo, ".claude-plugin", "marketplace.json")
+    if os.path.isfile(ruta_mk):
+        try:
+            with open(ruta_mk, encoding="utf-8") as f:
+                mk = json.load(f)
+        except (OSError, ValueError) as e:
+            return v.error("marketplace.json: %s" % e)
+        entrada = [x for x in mk.get("plugins", []) if x.get("name") == "portero"]
+        fuente = "./" + os.path.basename(os.path.abspath(raiz))
+        if not mk.get("name") or not (mk.get("owner") or {}).get("name"):
+            v.error("marketplace.json: faltan name u owner.name")
+        if not entrada or entrada[0].get("source") != fuente:
+            v.error("marketplace.json: falta la entrada 'portero' con source '%s'" % fuente)
+    if len(v.errores) == n_err:
+        v.bien("plugin portero %s%s" % (p.get("version"), " + marketplace" if os.path.isfile(ruta_mk) else ""))
+
+
 def validar(raiz):
     v = Validacion()
+    validar_plugin(v, raiz)
     for nombre, esperado in AGENTES.items():
         validar_agente(v, raiz, nombre, esperado)
     for nombre, esperado in SKILLS.items():

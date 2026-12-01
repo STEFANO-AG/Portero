@@ -5,14 +5,24 @@
 
 | # | Subtarea | Puntaje (A/Al/P/R/C/I) | Modelo | Esfuerzo | Ejecución | Justificación |
 |---|---|---|---|---|---|---|
-| 1 | Renombrar `usr` → `user` (7 apariciones en las líneas 4, 5, 8, 9, 12, 13 y 14 de `src/utils.js`) | 1 (0/0/0/0/1/0) | Haiku | low | única | Mecánico, un solo archivo. Contexto 1 porque hay que leer el archivo. No hay colisión: `user` no aparece ya en el archivo. |
-| 2 | Verificar: tests, linter y build relacionados con `utils.js` | 0 | Haiku | low | tras 1 | Verificación obligatoria porque se modifican archivos. |
+| 1 | Renombrar `usr` → `user` en las 4 funciones de `src/utils.js` (líneas 4, 5, 8, 9, 12, 13, 14) | 0/0/0/1/0/0 | Haiku | low | Escribe | Renombrado mecánico en un solo archivo. Rango 0-2. |
+| 2 | Verificar: ejecutar los tests y el linter relacionados con `src/utils.js` | 0/0/0/0/0/0 | Haiku | low | Lectura, después de la 1 | La verificación es obligatoria cuando se modifican archivos. |
 
-**Dependencias:** 1 → 2 · **Reglas aplicadas:** puntaje 0-2 → Haiku low; no hay confirmación (2 subtareas, sin Opus ni supuestos que cambien comportamiento) · **Avisos:** ninguno. Las 7 apariciones son parámetros de 3 funciones. Se asume que otros archivos no dependen del nombre del parámetro, porque en JS es local.
+**Dependencias:** 2 depende de 1.
+**Reglas aplicadas:**
+- Coste: un solo reconocimiento (grep), sin exploración.
+- `en_duda_nivel_inferior`: Haiku low en vez de hacerlo yo.
+- Paso 0: son 7 líneas en un archivo que no estaba en mi contexto. Supera el umbral de 3 líneas, así que se delega.
 
-**Nota:** el cambio es mecánico, pero el archivo no está en mi contexto. Delegarlo a Haiku sale más barato que hacerlo yo (Paso 0).
+**Supuestos y avisos:**
+- `usr` solo aparece en `src/utils.js`. En el resto del proyecto no hay otras referencias en archivos `.js`.
+- Es un parámetro local de tres funciones (`nombreCompleto`, `esAdmin`, `saludo`). No cambia ninguna API pública, porque los nombres de los parámetros no son visibles desde fuera.
+- El repositorio tiene 12 archivos con cambios sin confirmar. El brief indicará al subagente que solo toque `src/utils.js`.
+- No hay variables de entorno que pisen el enrutado.
+
+**Confirmación:** no (2 subtareas, sin Opus, sin cambios visibles)
 
 Modo --plan: no se ha ejecutado nada.
 
 ---
-_Modelos usados: claude-sonnet-5-5 · coste reportado: $0.1002_
+_Modelos usados: claude-sonnet-5-5 · coste reportado: $0.0866_

@@ -3,26 +3,26 @@
 ## Plan del Portero
 **Tarea:** Errores tipados en todos los módulos y respuesta de la API siempre con el mismo formato · **Puntaje global:** 7/12 · **Modo:** --plan
 
-Reconocimiento (1 llamada): 10 archivos en `src/` más 1 test. Hoy `src/api/errores.js` solo reconoce `err.tipo` con textos inconsistentes ("Bad request", "Error", "Internal error"). En `src/auth/login.js:8` y `src/auth/sesiones.js:15` se responde directamente con `res.status(401).json({ error: '...' })`, saltándose el manejador. `src/colas/worker.js:10` tiene un `catch` que habrá que revisar.
-
 | # | Subtarea | Puntaje (A/Al/P/R/C/I) | Modelo | Esfuerzo | Ejecución | Justificación |
 |---|---|---|---|---|---|---|
-| 1 | Crear jerarquía de errores tipados (`AppError` y subclases: validación, no encontrado, conflicto, no autorizado, interno) y reescribir `manejarError` con un único formato de respuesta, más tests del manejador (`src/api/errores.js`, `test/`) | 5 (1/1/1/1/1/0) | Sonnet | medium | serie, primero | Hay que escribir lógica nueva y decidir el formato. Está acotado a 1-2 archivos. |
-| 2a | Migrar `src/auth/*` y `src/app.js`: lanzar errores tipados y pasarlos por `next(err)` en lugar de `res.status().json()` | 5 (1/1/1/1/1/0) | Sonnet | medium | paralelo con 2b | Toca autenticación, pero solo la forma de responder. No cambia la lógica de seguridad, así que R=1 y no cae en dominio Opus. |
-| 2b | Migrar `src/registro/*`, `src/colas/*` y `src/utils.js` a errores tipados, y ajustar el `catch` del worker | 5 (1/1/1/1/1/0) | Sonnet | medium | paralelo con 2a | No hay solape de archivos con 2a. |
-| 3 | Verificación: tests, linter y build, sin modificar nada | 1 (0/1/0/0/0/0) | Haiku | low | serie, al final | Verificación mecánica. |
+| 1 | Crear la jerarquía de errores tipados (`AppError` con `tipo`, `codigo` y `status`, más validación, no encontrado, conflicto, no autorizado e interno). Reescribir `src/api/errores.js` y registrarlo en `src/app.js` para que responda siempre `{error:{codigo,mensaje}}` | 2/1/1/1/1/0 = 6 | Sonnet | medium | Primero | Hay que diseñar el formato y la jerarquía. Es lógica nueva y toca pocos archivos. |
+| 2 | Migrar `src/registro/formulario.js`, `src/registro/repositorio.js` y `src/utils.js` a errores tipados. Actualizar `test/formulario.test.js` | 1/1/1/1/1/0 = 5 | Sonnet | medium | Paralelo con 3 y 4 | Hay lógica y tests. Ya existe un diseño que seguir. |
+| 3 | Migrar `src/colas/cola.js` y `src/colas/worker.js`. El `catch` del worker debe conservar y propagar el tipo de error | 1/1/1/1/1/0 = 5 | Sonnet | medium | Paralelo con 2 y 4 | Si el worker resulta tener concurrencia o reintentos delicados, subo a Opus high. |
+| 4 | Migrar `src/auth/login.js` y `src/auth/sesiones.js`. Los 401 pasan a lanzar un error tipado y dejan de responder directamente | 1/1/1/1/1/0 = 5 | Sonnet | high | Paralelo con 2 y 3 | Es un módulo de autenticación. Solo cambia cómo se emiten los errores, no la lógica de acceso. Subo a high por precaución. |
+| 5 | Verificación: ejecutar tests, linter y comprobar que no queda ningún `res.status(...).json` de error fuera del manejador central | 0/1/0/0/1/0 = 2 | Haiku | low | Última | Solo lectura y ejecución. |
 
-**Dependencias:** 1 → 2a, 2b → 3 · **Reglas aplicadas:** en caso de duda se elige el nivel inferior (Sonnet medium, con escalada activa); no hay R=2, así que no hay revisión final con Opus; el puntaje global es menor que 9 y no hay dominio Opus, así que no hace falta una fase de diseño con Opus · **Avisos:** no hay git, así que las escaladas no podrán revisar `git diff` y los subagentes tendrán que listar los archivos que tocan.
+**Dependencias:** 1 → (2, 3, 4 en paralelo) → 5 · **Reglas aplicadas:** lectura pura y ejecución en Haiku; autenticación como dominio Opus (aquí no se decide lógica de acceso, así que implemento en Sonnet high); en duda, el nivel inferior con escalada activa (Sonnet → Opus high).
 
-**Supuestos (cambian comportamiento visible, así que habría que confirmar antes de ejecutar):**
-1. Formato único: `{ "error": { "codigo": "VALIDACION", "mensaje": "...", "detalles": [] } }`. Cambia el actual `{ "error": "texto" }`, y los clientes que lean `error` como cadena se romperían.
-2. Los mensajes se mantienen en español. Los 500 no filtran detalles internos.
-3. Los códigos HTTP actuales se conservan (400, 401, 404, 409, 500). Los 401 de login y sesiones pasan a ser errores tipados con el mismo código.
-4. El `test/formulario.test.js` existente se adapta si depende del formato antiguo.
+**Supuestos y avisos:**
+- **Formato único de respuesta:** `{ "error": { "codigo": "VALIDACION", "mensaje": "..." } }`. Hoy el campo `error` es un texto suelto y los mensajes son inconsistentes ("Bad request", "Error", "Credenciales inválidas"). El cambio rompe a quien lea `error` como cadena.
+- **Idioma de los mensajes:** se unifican en español, y los códigos de estado HTTP se mantienen (400, 401, 404, 409, 500). Hoy hay mezcla de inglés y español.
+- **Errores no tipados:** pasan a 500 con mensaje genérico, sin filtrar detalles internos.
+- El reconocimiento no encontró `throw` en `registro/` ni en `utils.js`. Si esos módulos devuelven `null` o códigos en vez de lanzar, la subtarea 2 será más grande de lo previsto.
+- El `README.md` no se toca, salvo que pidas documentar el formato.
 
-**Confirmación necesaria:** sí, por el cambio de formato de la API (supuesto 1).
+**Confirmación:** sí. El formato de la API cambia y es visible para los clientes.
 
 Modo --plan: no se ha ejecutado nada.
 
 ---
-_Modelos usados: claude-sonnet-5-5 · coste reportado: $0.1087_
+_Modelos usados: claude-sonnet-5-5 · coste reportado: $0.1044_

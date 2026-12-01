@@ -13,7 +13,7 @@ salida="${aqui}/resultados"
 mkdir -p "$salida"
 command -v jq >/dev/null || { echo "Necesito jq" >&2; exit 1; }
 
-bash "${aqui}/../instalar.sh" "$proyecto" >/dev/null
+bash "${aqui}/../instalar.sh" --forzar-config "$proyecto" >/dev/null
 
 declare -A CASOS=(
   [1]="Renombra la variable usr a user en src/utils.js"

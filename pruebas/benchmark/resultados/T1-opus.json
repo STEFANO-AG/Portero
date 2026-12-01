@@ -1,0 +1,19 @@
+{
+  "coste_usd": 0.111971,
+  "coste_por_modelo": {
+    "claude-opus-5-5": 0.112
+  },
+  "turnos": 3,
+  "error": false,
+  "llamadas": [],
+  "reporte": "Listo: renombré `usr` a `user` en `src/utils.js`. Cambió en las tres funciones que lo usaban (`nombreCompleto`, `esAdmin` y `saludo`), tanto en el parámetro como en el cuerpo. `formatearFecha` no lo usa (su parámetro es `d`), así que quedó igual.\n\nBusqué en los demás `.js` del repositorio y no queda ningún `usr`. No ejecuté tests.",
+  "nombre": "T1",
+  "modo": "opus",
+  "tarea": "Renombra el parámetro usr a user en todas las funciones de src/utils.js.",
+  "duracion_s": 11,
+  "tests_propios": "# pass 2 # fail 0",
+  "aceptacion": "# pass 2 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "1 file changed, 7 insertions(+), 7 deletions(-)",
+  "log_portero": []
+}

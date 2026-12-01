@@ -1,0 +1,139 @@
+{
+  "coste_usd": 0.14943763499999999,
+  "coste_por_modelo": {
+    "claude-haiku-5-5": 0.006,
+    "claude-sonnet-5-5": 0.1434
+  },
+  "turnos": 5,
+  "error": false,
+  "llamadas": [
+    {
+      "id": "toolu_01QW3pwtA8FMqjNVmYhNsCaF",
+      "mensaje": "msg_011ChbN1xVbktXsqA3QQC8ra",
+      "subagente": "portero:portero-ligero",
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "fondo": false,
+      "descripcion": "JSDoc en src/utils.js",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 9842,
+      "paralelo": true
+    },
+    {
+      "id": "toolu_019i9sBqPbDG4ncCGfegK9i1",
+      "mensaje": "msg_011ChbN1xVbktXsqA3QQC8ra",
+      "subagente": "portero:portero-ligero",
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "fondo": false,
+      "descripcion": "JSDoc en src/colas/cola.js",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 9389,
+      "paralelo": true
+    },
+    {
+      "id": "toolu_013yRCWnaF3UhS7kq9HrsRDN",
+      "mensaje": "msg_011ChbN3Tg4c5Qjq47BLEer2",
+      "subagente": "portero:portero-ligero",
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "fondo": false,
+      "descripcion": "Verificar cambios JSDoc",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 9568,
+      "paralelo": false
+    }
+  ],
+  "reporte": "## Reporte del Portero\nLas 4 funciones exportadas de `src/utils.js` (`nombreCompleto`, `esAdmin`, `saludo`, `formatearFecha`) y las 4 de `src/colas/cola.js` (`encolar`, `siguiente`, `completar`, `estado`) ya tienen JSDoc en español. El diff solo añade líneas de comentario (25 y 26) y no cambia ninguna línea de código.\n\n| # | Subtarea | Modelo | Esfuerzo | Escaladas | Resultado |\n|---|---|---|---|---|---|\n| 1 | JSDoc en `src/utils.js` | Haiku | low | 0 | Completado |\n| 2 | JSDoc en `src/colas/cola.js` | Haiku | low | 0 | Completado |\n| 3 | Verificación | Haiku | low | 0 | Completado |\n\n**Verificación:** `git diff` solo con comentarios añadidos y `node --check` correcto en ambos archivos. `npm test` pasa 2 de 2. `package.json` no define linter. · **Revisión Opus:** no aplica (sin R = 2)\n\n### Ahorro estimado\nCoste de los subagentes ≈ **$0.0046**; con Opus para todo ≈ **$0.1843**; ahorro ≈ **98 %**. Es una estimación.\n\n**Pendiente o riesgos:**\n- Los 2 tests existentes no cubren `utils.js` ni `cola.js`. La verificación del comportamiento de esos módulos es solo sintáctica.\n- Los `@throws` de `utils.js` salen de leer el código (`TypeError` con `null` o `undefined`, `RangeError` con fecha inválida en `formatearFecha`). No se ejecutaron con entradas reales.\n- Posible condición de carrera en `siguiente()` de `cola.js`. Lee `pendientes[0]` antes del `await` y hace `shift()` después, así que dos workers concurrentes podrían reservar el mismo trabajo. Se documentó tal cual y no se tocó el código, porque estaba fuera del alcance. Conviene revisarlo aparte.",
+  "nombre": "B-paralelo",
+  "modo": "portero",
+  "tarea": "Añade comentarios JSDoc a todas las funciones exportadas de src/utils.js y de src/colas/cola.js, sin cambiar el código.",
+  "duracion_s": 45,
+  "tests_propios": "# pass 2 # fail 0",
+  "aceptacion": "sin test de aceptación",
+  "aceptacion_ok": null,
+  "diff": "2 files changed, 51 insertions(+)",
+  "log_portero": [
+    {
+      "fecha": "2026-12-01T17:00:44Z",
+      "ejecucion": "20261201-170044-ee00",
+      "tarea": "JSDoc en funciones exportadas de utils.js y cola.js",
+      "id": 1,
+      "subtarea": "JSDoc en src/utils.js",
+      "puntaje": 2,
+      "desglose": {
+        "A": 1,
+        "Al": 0,
+        "P": 0,
+        "R": 0,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "escaladas": 0,
+      "modelo_final": "haiku",
+      "esfuerzo_final": "low",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 9842,
+      "sobredimensionada": false,
+      "tipo": "implementacion"
+    },
+    {
+      "fecha": "2026-12-01T17:00:44Z",
+      "ejecucion": "20261201-170044-ee00",
+      "tarea": "JSDoc en funciones exportadas de utils.js y cola.js",
+      "id": 2,
+      "subtarea": "JSDoc en src/colas/cola.js",
+      "puntaje": 2,
+      "desglose": {
+        "A": 1,
+        "Al": 0,
+        "P": 0,
+        "R": 0,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "escaladas": 0,
+      "modelo_final": "haiku",
+      "esfuerzo_final": "low",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 9389,
+      "sobredimensionada": false,
+      "tipo": "implementacion"
+    },
+    {
+      "fecha": "2026-12-01T17:00:44Z",
+      "ejecucion": "20261201-170044-ee00",
+      "tarea": "JSDoc en funciones exportadas de utils.js y cola.js",
+      "id": 3,
+      "subtarea": "Verificacion de diff y tests",
+      "puntaje": 2,
+      "desglose": {
+        "A": 0,
+        "Al": 1,
+        "P": 0,
+        "R": 0,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "escaladas": 0,
+      "modelo_final": "haiku",
+      "esfuerzo_final": "low",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 9568,
+      "sobredimensionada": false,
+      "tipo": "verificacion"
+    }
+  ]
+}
