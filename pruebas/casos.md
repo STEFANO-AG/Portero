@@ -3,10 +3,24 @@
 Los planes se generaron con Claude Code 2.1.332 real (`pruebas/ejecutar-planes.sh`, modo `--plan`, sin ejecutar nada) sobre `pruebas/proyecto-ejemplo/`, un proyecto Node pequeño. Todos los planes se calcularon con **Sonnet** (`modelUsage` = `claude-sonnet-5-5`), como pide el frontmatter de la skill. Cada plan costó unos 0,10 $.
 
 Rondas guardadas:
-- [`resultados/`](resultados/): ronda 4, con el `SKILL.md` compacto de la versión 0.2.0.
+- [`resultados/`](resultados/): ronda 5, versión 0.3.0 (triaje y el Portero ejecuta él mismo lo que no compensa delegar).
+- [`resultados/ronda-4/`](resultados/ronda-4/): ronda 4, versión 0.2.0.
 - [`resultados/ronda-3/`](resultados/ronda-3/): ronda 3.
 - [`resultados/ronda-2/`](resultados/ronda-2/): ronda 2.
 - De la ronda 1 queda el resumen de abajo.
+
+## Ronda 5 (versión 0.3.0)
+
+Con `--plan` se carga el algoritmo completo. La novedad es la columna **Ejecutor**: el trabajo de nivel Haiku pequeño y el de nivel Sonnet lo hace el propio Portero.
+
+| # | Tarea | Plan |
+|---|---|---|
+| 1 | Renombrar `usr` | Nivel Haiku low, lo hace el Portero (sin subagentes) |
+| 2 | Buscar los TODO | Nivel Haiku low, lectura pura; lo hace el Portero (menos de 6 archivos) |
+| 3 | Validar email con test | Nivel Sonnet medium (5), lo hace el Portero |
+| 4 | Condición de carrera | Opus high con `portero-experto` (regla de concurrencia); el Portero verifica |
+| 5 | Sesiones a JWT | Diseño Opus (experto) → el Portero implementa (Sonnet high) y escribe los tests → revisión Opus; pide confirmación por el cambio visible |
+| 6 | Errores tipados | 4 subtareas Sonnet hechas por el Portero; pide confirmación por el cambio de formato de la API |
 
 ## Ronda 4 (versión 0.2.0: plugin y `SKILL.md` un 20 % más corto)
 
@@ -21,7 +35,7 @@ El coste medio por plan bajó de 0,1048 $ a 0,0998 $ (−5 %). Un plan en modo p
 
 **De dónde sale el coste de un plan.** Una llamada a Claude Code que solo responde «OK» ya cuesta 0,048 $, porque escribe su propio prompt de sistema en caché. El resto (≈ 0,05-0,06 $) es la skill, la configuración, el reconocimiento y el texto del plan. Por eso adelgazar la skill solo puede ahorrar un porcentaje pequeño.
 
-Las pruebas de ejecución real (escalada, paralelo, riesgo 2, parcial, confirmación) están en [`caminos/resultados.md`](caminos/resultados.md) y el benchmark contra Opus en [`benchmark/resultados.md`](benchmark/resultados.md).
+Las pruebas de ejecución real están en [`caminos/resultados.md`](caminos/resultados.md) (0.3.0) y [`caminos/resultados-0.2.md`](caminos/resultados-0.2.md). El benchmark está en [`benchmark/resultados.md`](benchmark/resultados.md) (Portero 0.3, Sonnet directo y Opus directo), con los datos de versiones anteriores en `benchmark/resultados-0.2/` y `benchmark/resultados-0.3-previa/`.
 
 ## Resultado final (ronda 3)
 

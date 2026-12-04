@@ -1,8 +1,7 @@
 ---
 name: portero-stats
-description: "Estadísticas de El Portero a partir de su log: distribución por modelo, tasa de escalada por nivel y por rango de puntaje, ahorro acumulado estimado y sugerencias de ajuste de los umbrales de config.json."
+description: "Estadísticas de El Portero a partir de su log: quién hizo cada subtarea, tasa de escalada por nivel y por rango de puntaje, tokens medidos de los subagentes y sugerencias de ajuste de los umbrales de config.json."
 disable-model-invocation: true
-model: haiku
 effort: low
 allowed-tools: Bash(bash "${CLAUDE_SKILL_DIR}/portero-stats.sh" *)
 ---

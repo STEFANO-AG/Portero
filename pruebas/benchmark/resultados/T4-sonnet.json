@@ -1,0 +1,28 @@
+{
+  "coste_usd": 0.1328784,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.1329
+  },
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 241467,
+      "sin_lectura_cache": 20883,
+      "salida": 4552
+    }
+  },
+  "tokens_total": 241467,
+  "tokens_sin_lectura_cache": 20883,
+  "turnos": 10,
+  "error": false,
+  "llamadas": [],
+  "reporte": "El worker ahora reintenta cada trabajo hasta 3 intentos en total. Los 5 tests pasan: los 2 que ya había y los 3 nuevos.\n\n- **`src/colas/worker.js`**: si el manejador lanza un error, espera 10 ms tras el primer fallo y 20 ms tras el segundo, y vuelve a intentarlo. Si falla los 3 intentos, llama a `cola.fallar(trabajo, err)`. Si algún intento acaba bien, llama a `cola.completar`.\n- **`src/colas/cola.js`**: `fallar(trabajo, err)` saca el trabajo de `enCurso` y lo guarda como `{ trabajo, error }`. `fallidos()` devuelve una copia de esa lista. Los trabajos fallidos no suman a `procesados`.\n- **`test/worker.test.js`**: comprueba tres casos:\n  - Un trabajo que falla dos veces y funciona a la tercera se completa con 3 llamadas.\n  - Un trabajo que siempre falla se llama 3 veces, respeta la espera mínima de 30 ms entre intentos, acaba en `fallidos()` con su error y no suma a `procesados`.\n  - Un trabajo que funciona a la primera no se reintenta.\n\nLos tests usan un solo worker, porque la cola guarda su estado a nivel de módulo y no la reinicio entre tests.\n\nHay un fallo que ya existía y que no he tocado. En `siguiente()`, dos workers concurrentes pueden leer `pendientes[0]` antes de que acabe el `await reservar()`. Los dos harían entonces `shift()`: un trabajo se procesaría dos veces y el siguiente se perdería. Si quieres, lo arreglo aparte.",
+  "nombre": "T4",
+  "modo": "sonnet",
+  "tarea": "Añade reintentos al worker de src/colas/worker.js: si el manejador lanza un error, reintenta el mismo trabajo hasta 3 intentos en total, esperando 10 ms × 2^(intento-1) entre intentos. Si falla los 3, llama a cola.fallar(trabajo, err), una función nueva de src/colas/cola.js que saca el trabajo de enCurso y lo guarda en una lista que devuelve cola.fallidos(). Los trabajos que acaban bien se completan con cola.completar como ahora (procesados solo cuenta esos). Añade tests.",
+  "duracion_s": 32,
+  "tests_propios": "# pass 5 # fail 0",
+  "aceptacion": "# pass 3 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "2 files changed, 31 insertions(+), 8 deletions(-)",
+  "log_portero": []
+}

@@ -155,10 +155,13 @@ cat <<FIN
 
 Listo. Claude Code suele detectar los archivos nuevos en las sesiones abiertas; si no ves /portero,
 abre una sesión nueva en ${proyecto:-cualquier proyecto}. Después:
-  /portero <tarea>          planifica, muestra el plan y ejecuta (pide confirmación si hace falta)
+  /portero <tarea>          reparte la tarea (Haiku, Sonnet u Opus) y la ejecuta
   /portero --auto <tarea>   igual, sin pedir confirmación
   /portero --plan <tarea>   solo muestra el plan
   /portero-stats            estadísticas y sugerencias de calibración
+
+Consejos: usa /portero justo después de /clear (planifica en Sonnet y en una conversación larga
+tendría que reprocesarla entera) y mira tu consumo real con /usage. Solo se ejecuta cuando lo escribes.
 Configuración: ${config}
 
 Para tenerlo en todos tus proyectos sin copiar archivos, instálalo como plugin (ver README):

@@ -1,0 +1,114 @@
+{
+  "coste_usd": 0.23378996999999999,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.2324,
+    "claude-haiku-5-5": 0.0014
+  },
+  "turnos": 5,
+  "error": false,
+  "llamadas": [
+    {
+      "id": "toolu_01AcMVG2RVKdFteooXbZujaY",
+      "mensaje": "msg_011ChbN8cRJn89PFVkdgcCu5",
+      "subagente": "portero:portero-estandar",
+      "modelo": "sonnet",
+      "esfuerzo": "medium",
+      "fondo": false,
+      "descripcion": "Reintentos en worker de colas",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 14082,
+      "paralelo": false
+    },
+    {
+      "id": "toolu_01PxNeFwdYfHL8Aweu8ALDZB",
+      "mensaje": "msg_011ChbNCKDa31Z36bKYD1WKu",
+      "subagente": "portero:portero-ligero",
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "fondo": false,
+      "descripcion": "Verificar tests de colas",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 9026,
+      "paralelo": false
+    }
+  ],
+  "reporte": "## Reporte del Portero\nEl worker ahora reintenta el manejador hasta 3 veces, esperando 10 ms tras el primer fallo y 20 ms tras el segundo. Si los 3 intentos fallan, llama a `cola.fallar(trabajo, err)`. Esta función nueva de `cola.js` saca el trabajo de `enCurso` y lo guarda en una lista, y `cola.fallidos()` devuelve una copia de esa lista. Los trabajos que acaban bien siguen pasando por `cola.completar`, así que `procesados` solo cuenta esos. Hay 5 tests nuevos en `test/worker.test.js`.\n\n| # | Subtarea | Modelo | Esfuerzo | Escaladas | Resultado |\n|---|---|---|---|---|---|\n| 1 | Reintentos, `fallar`, `fallidos` y tests | Sonnet | medium | 0 | completado |\n| 2 | Verificación con `npm test` | Haiku | low | 0 | completado |\n\n**Verificación:** `npm test` se ejecutó 3 veces seguidas y pasó los 7 tests cada vez, sin tests intermitentes. · **Revisión Opus:** no aplica\n\n### Ahorro estimado\nCoste de los subagentes ≈ **$0.0465**. Con Opus para todo habría sido ≈ $0.1479, así que el ahorro es ≈ **69 %**. Es una estimación y no incluye los turnos del propio Portero.\n\n**Pendiente o riesgos:**\n- Se añadió `reiniciar()` exportada en `cola.js`, solo para aislar los tests.\n- Si `cola.completar` lanza un error, ahora se propaga fuera de `arrancarWorker`. Antes lo capturaba el `catch` y lo registraba.\n- El test del backoff mide tiempo real con 1 ms de margen. Podría fallar en una máquina muy cargada, aunque las 3 ejecuciones pasaron.\n- Sigue sin arreglar una condición de carrera que ya existía en `siguiente()`. Con varios workers, dos pueden tomar el mismo trabajo, porque el `await reservar` va antes del `shift`. No era parte de la tarea, pero conviene corregirla aparte.",
+  "nombre": "T4",
+  "modo": "portero",
+  "tarea": "Añade reintentos al worker de src/colas/worker.js: si el manejador lanza un error, reintenta el mismo trabajo hasta 3 intentos en total, esperando 10 ms × 2^(intento-1) entre intentos. Si falla los 3, llama a cola.fallar(trabajo, err), una función nueva de src/colas/cola.js que saca el trabajo de enCurso y lo guarda en una lista que devuelve cola.fallidos(). Los trabajos que acaban bien se completan con cola.completar como ahora (procesados solo cuenta esos). Añade tests.",
+  "duracion_s": 74,
+  "tests_propios": "# pass 7 # fail 0",
+  "aceptacion": "# pass 3 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "2 files changed, 42 insertions(+), 6 deletions(-)",
+  "log_portero": [
+    {
+      "fecha": "2026-12-01T17:02:42Z",
+      "ejecucion": "20261201-170242-cc52",
+      "tarea": "Reintentos en worker de colas con fallar y fallidos",
+      "id": 1,
+      "subtarea": "Implementar reintentos, fallar, fallidos y tests",
+      "puntaje": 5,
+      "desglose": {
+        "A": 1,
+        "Al": 1,
+        "P": 1,
+        "R": 1,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "sonnet",
+      "esfuerzo": "medium",
+      "escaladas": 0,
+      "modelo_final": "sonnet",
+      "esfuerzo_final": "medium",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 14082,
+      "sobredimensionada": false,
+      "tipo": "implementacion"
+    },
+    {
+      "fecha": "2026-12-01T17:02:42Z",
+      "ejecucion": "20261201-170242-cc52",
+      "tarea": "Reintentos en worker de colas con fallar y fallidos",
+      "id": 2,
+      "subtarea": "Verificar tests",
+      "puntaje": 0,
+      "desglose": {
+        "A": 0,
+        "Al": 0,
+        "P": 0,
+        "R": 0,
+        "C": 0,
+        "I": 0
+      },
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "escaladas": 0,
+      "modelo_final": "haiku",
+      "esfuerzo_final": "low",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 9026,
+      "sobredimensionada": false,
+      "tipo": "verificacion"
+    }
+  ],
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 291381,
+      "sin_lectura_cache": 41486,
+      "salida": 9174
+    },
+    "claude-haiku-5-5": {
+      "total": 29335,
+      "sin_lectura_cache": 5443,
+      "salida": 1197
+    }
+  },
+  "tokens_total": 320716,
+  "tokens_sin_lectura_cache": 46929
+}

@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "_nota": "Configuración de El Portero. Se puede editar sin tocar SKILL.md. Valida tus cambios con: python3 herramientas/validar.py <raíz> (desde el repo).",
+  "version": 2,
+  "_nota": "Configuración de El Portero. Se puede editar sin tocar SKILL.md. Valida tus cambios con: python3 herramientas/validar.py <carpeta> (desde un clon del repo).",
 
   "rubrica": {
     "dimensiones": ["ambiguedad", "alcance", "profundidad", "riesgo", "contexto", "intentos_previos"],
@@ -28,6 +28,13 @@
 
   "nivel_por_defecto": { "modelo": "sonnet", "esfuerzo": "medium" },
 
+  "ejecucion": {
+    "_nota": "Cada subagente arranca en frío (unos 10-20 mil tokens antes de trabajar). El Portero ya corre en Sonnet, así que hace él mismo lo que no compensa delegar.",
+    "sonnet_lo_hace_el_portero": true,
+    "haiku_delegar_desde_archivos": 6,
+    "max_subagentes_en_paralelo": 3
+  },
+
   "agentes": {
     "haiku": "portero-ligero",
     "sonnet": "portero-estandar",
@@ -53,7 +60,6 @@
   },
 
   "delegacion": {
-    "lineas_max_para_hacerlo_el_portero": 3,
     "llamadas_max_de_reconocimiento": 3,
     "lineas_max_seccion_datos": 40,
     "lineas_max_seccion_datos_diseno": 80
@@ -61,9 +67,9 @@
 
   "verificacion": {
     "siempre": true,
-    "modelo": "haiku",
-    "esfuerzo": "low",
-    "revision_final_riesgo_2": { "modelo": "opus", "esfuerzo": "high" }
+    "_nota": "La verificación la hace el Portero con un comando (tests, linter, build). No se lanza un subagente para eso.",
+    "revision_final_riesgo_2": { "modelo": "opus", "esfuerzo": "high" },
+    "sin_revision_si_lo_hizo_opus": true
   },
 
   "fable": {
@@ -73,7 +79,7 @@
   },
 
   "precios_usd_por_millon": {
-    "_fuente": "Precios de lista de la API de Anthropic (caché del 2026-11-03). Solo se usan para estimar el ahorro relativo; actualízalos si cambian.",
+    "_fuente": "Precios de lista de la API de Anthropic (caché del 2026-11-03). Solo sirven para dar un coste aproximado si pagas por API; con una suscripción lo que cuenta es tu límite de uso (/usage).",
     "haiku":  { "entrada": 0.10, "salida": 0.50 },
     "sonnet": { "entrada": 2.00, "salida": 10.00 },
     "opus":   { "entrada": 4.00, "salida": 20.00 },

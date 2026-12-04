@@ -1,0 +1,28 @@
+{
+  "coste_usd": 0.1904797,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.1905
+  },
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 261310,
+      "sin_lectura_cache": 29293,
+      "salida": 8355
+    }
+  },
+  "tokens_total": 261310,
+  "tokens_sin_lectura_cache": 29293,
+  "turnos": 13,
+  "error": false,
+  "llamadas": [],
+  "reporte": "Los cuatro puntos están hechos y los 10 tests pasan (`npm test`).\n\n- **`src/api/errores.js`**: exporta `AppError` y sus subclases `ErrorValidacion` (400), `ErrorNoEncontrado` (404) y `ErrorConflicto` (409), con los códigos que pediste.\n  - `manejarError` responde a un `AppError` con su status y `{ error: { codigo, mensaje, detalles } }`; `detalles` solo aparece si existe.\n  - Cualquier otro error da 500 con `{ error: { codigo: 'interno', mensaje: 'Error interno' } }` y no filtra el mensaje original.\n  - Los errores antiguos con `err.tipo` siguen dando 400, 404 y 409. Ahora usan el cuerpo nuevo, con `codigo` igual al tipo y `mensaje` igual al `message` del error, o al tipo si no tiene.\n- **`registrar()`** lanza `ErrorValidacion` con `detalles` igual a la lista de errores. Si todo va bien devuelve `{ ok: true, id }`. No encontré otros sitios que llamen a `registrar`, así que no hubo que cambiar a nadie más.\n- **`crear()`** lanza `ErrorConflicto` si ya existe ese email, comparándolo en minúsculas.\n- **Función extra**: añadí `vaciar()` en `src/registro/repositorio.js`, solo para tests, que reinicia las filas y los ids. No la pediste, pero así los tests no dependen del orden.\n- **Tests**: `test/errores.test.js` es nuevo (subclases, cuerpo con y sin `detalles`, 500 sin filtrar el mensaje, errores antiguos). En `test/formulario.test.js` añadí tres casos: validación, registro correcto y conflicto de email sin distinguir mayúsculas.\n\nNo he hecho commit.",
+  "nombre": "T5",
+  "modo": "sonnet",
+  "tarea": "Introduce errores tipados en la API. 1) En src/api/errores.js exporta, además de manejarError, la clase AppError (propiedades status, codigo, mensaje y detalles opcional) y sus subclases ErrorValidacion (400, codigo 'validacion'), ErrorNoEncontrado (404, 'no_encontrado') y ErrorConflicto (409, 'conflicto'); cada subclase recibe (mensaje, detalles). 2) manejarError debe responder a un AppError con su status y el cuerpo { error: { codigo, mensaje, detalles } } (detalles solo si existe), y a cualquier otro error con 500 y { error: { codigo: 'interno', mensaje: 'Error interno' } }, sin filtrar el mensaje original; los errores antiguos con err.tipo deben seguir dando 400, 404 y 409. 3) registrar() de src/registro/formulario.js debe lanzar ErrorValidacion con detalles igual a la lista de errores en vez de devolver { ok: false }; si va bien sigue devolviendo { ok: true, id }. 4) crear() de src/registro/repositorio.js debe lanzar ErrorConflicto si ya existe un usuario con ese email, sin distinguir mayúsculas. Añade tests de todo.",
+  "duracion_s": 49,
+  "tests_propios": "# pass 10 # fail 0",
+  "aceptacion": "# pass 6 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "4 files changed, 89 insertions(+), 9 deletions(-)",
+  "log_portero": []
+}

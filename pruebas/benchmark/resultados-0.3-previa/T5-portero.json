@@ -1,0 +1,56 @@
+{
+  "coste_usd": 0.226046,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.226
+  },
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 314840,
+      "sin_lectura_cache": 37560,
+      "salida": 8017
+    }
+  },
+  "tokens_total": 314840,
+  "tokens_sin_lectura_cache": 37560,
+  "turnos": 12,
+  "error": false,
+  "llamadas": [],
+  "reporte": "## Reporte del Portero\nYa están los errores tipados. `errores.js` exporta `AppError`, `ErrorValidacion`, `ErrorNoEncontrado` y `ErrorConflicto`. `manejarError` responde con el cuerpo nuevo para los `AppError` y con un 500 genérico para el resto. `registrar()` lanza `ErrorValidacion` con la lista de errores como detalles. `crear()` lanza `ErrorConflicto` si el email ya existe, sin distinguir mayúsculas. Añadí `test/errores.test.js` y `test/registro.test.js`.\n\n| # | Subtarea | Nivel | Ejecutor | Escaladas | Resultado |\n|---|---|---|---|---|---|\n| 1 | Errores tipados, `manejarError`, `registrar`, `crear` y tests | Sonnet medium | Portero | 0 | completado |\n\n**Verificación:** `npm test` pasa los 10 tests, incluidos los 2 que ya existían. No hay linter ni build en el proyecto. · **Revisión Opus:** no aplica (R=1).\n\n### Consumo\nNo se lanzó ningún subagente. Todo lo hice yo en Sonnet, que es lo mismo que trabajar con /model sonnet. El consumo real está en **/usage**.\n\n**Pendiente o riesgos:**\n- Los errores antiguos con `err.tipo` siguen devolviendo 400, 404 y 409 con su cuerpo de antes (`{ error: 'Bad request' }` y similares), no con el formato nuevo. Lo dejé así para no cambiar lo que ya recibe quien consume la API.\n- Nada en `src/` captura todavía los errores de `registrar()`. Quien lo llame desde Express debe pasarlos a `next(err)`. Si no, antes recibía `{ ok: false }` y ahora recibirá un rechazo de la promesa.",
+  "nombre": "T5",
+  "modo": "portero",
+  "tarea": "Introduce errores tipados en la API. 1) En src/api/errores.js exporta, además de manejarError, la clase AppError (propiedades status, codigo, mensaje y detalles opcional) y sus subclases ErrorValidacion (400, codigo 'validacion'), ErrorNoEncontrado (404, 'no_encontrado') y ErrorConflicto (409, 'conflicto'); cada subclase recibe (mensaje, detalles). 2) manejarError debe responder a un AppError con su status y el cuerpo { error: { codigo, mensaje, detalles } } (detalles solo si existe), y a cualquier otro error con 500 y { error: { codigo: 'interno', mensaje: 'Error interno' } }, sin filtrar el mensaje original; los errores antiguos con err.tipo deben seguir dando 400, 404 y 409. 3) registrar() de src/registro/formulario.js debe lanzar ErrorValidacion con detalles igual a la lista de errores en vez de devolver { ok: false }; si va bien sigue devolviendo { ok: true, id }. 4) crear() de src/registro/repositorio.js debe lanzar ErrorConflicto si ya existe un usuario con ese email, sin distinguir mayúsculas. Añade tests de todo.",
+  "duracion_s": 49,
+  "tests_propios": "# pass 10 # fail 0",
+  "aceptacion": "# pass 6 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "3 files changed, 51 insertions(+), 7 deletions(-)",
+  "log_portero": [
+    {
+      "fecha": "2026-12-04T18:08:14Z",
+      "ejecucion": "20261204-180814-224f",
+      "tarea": "Errores tipados en la API con registro y repositorio",
+      "id": 1,
+      "subtarea": "AppError y subclases, manejarError, registrar, crear y tests",
+      "puntaje": 5,
+      "desglose": {
+        "A": 1,
+        "Al": 1,
+        "P": 1,
+        "R": 1,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "sonnet",
+      "esfuerzo": "medium",
+      "ejecutor": "portero",
+      "escaladas": 0,
+      "modelo_final": "sonnet",
+      "esfuerzo_final": "medium",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": null,
+      "sobredimensionada": false,
+      "tipo": "implementacion"
+    }
+  ]
+}

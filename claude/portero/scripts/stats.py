@@ -15,23 +15,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import comun  # noqa: E402
 
 
-def es_delegada(e):
+def con_nivel(e):
+    """Subtareas con un nivel de la rúbrica (las de logs antiguos con modelo=portero no lo tienen)."""
     return e.get("modelo") in comun.MODELOS
 
 
 def analizar(entradas, config):
-    delegadas = [e for e in entradas if es_delegada(e)]
+    niveladas = [e for e in entradas if con_nivel(e)]
     ejecuciones = sorted({e.get("ejecucion") for e in entradas if e.get("ejecucion")})
     fechas = sorted(e.get("fecha") for e in entradas if e.get("fecha"))
 
-    def contar(clave):
+    def contar(clave, lista):
         c = {}
-        for e in entradas:
-            c[e.get(clave)] = c.get(e.get(clave), 0) + 1
+        for e in lista:
+            c[clave(e)] = c.get(clave(e), 0) + 1
         return c
 
     por_nivel = {}
-    for e in delegadas:
+    for e in niveladas:
         clave = "%s/%s" % (e["modelo"], e.get("esfuerzo"))
         d = por_nivel.setdefault(clave, {"n": 0, "escaladas": 0, "fallidas": 0})
         d["n"] += 1
@@ -40,7 +41,7 @@ def analizar(entradas, config):
 
     por_rango = []
     for r in comun.rangos(config):
-        de_rango = [e for e in delegadas if isinstance(e.get("puntaje"), int) and r["min"] <= e["puntaje"] <= r["max"]]
+        de_rango = [e for e in niveladas if isinstance(e.get("puntaje"), int) and r["min"] <= e["puntaje"] <= r["max"]]
         por_modelo = {}
         for e in de_rango:
             d = por_modelo.setdefault(e["modelo"], {"n": 0, "escaladas": 0, "sobredimensionadas": 0, "fallidas": 0})
@@ -50,35 +51,31 @@ def analizar(entradas, config):
             d["fallidas"] += 1 if e.get("resultado") == "fallido" else 0
         por_rango.append({"rango": r, "n": len(de_rango), "por_modelo": por_modelo})
 
-    tokens = {}
-    coste = coste_opus = 0.0
-    precio_opus = comun.precio_mezcla("opus", config)
-    for e in delegadas:
-        if isinstance(e.get("tokens"), int):
-            m = e.get("modelo_final", e["modelo"])
-            precio = comun.precio_mezcla(m, config)
-            if precio is None:
-                continue
+    tokens, usd = {}, 0.0
+    for e in entradas:
+        if comun.ejecutor_de(e) != "portero" and isinstance(e.get("tokens"), int):
+            m = e.get("modelo_final", e.get("modelo"))
             tokens[m] = tokens.get(m, 0) + e["tokens"]
-            coste += e["tokens"] * precio / 1e6
-            coste_opus += e["tokens"] * precio_opus / 1e6
+            precio = comun.precio_mezcla(m, config)
+            if precio is not None:
+                usd += e["tokens"] * precio / 1e6
 
+    por_ejecutor = contar(comun.ejecutor_de, entradas)
     return {
         "total": len(entradas),
-        "delegadas": len(delegadas),
-        "hechas_por_portero": len(entradas) - len(delegadas),
         "ejecuciones": len(ejecuciones),
         "desde": fechas[0] if fechas else None,
         "hasta": fechas[-1] if fechas else None,
-        "por_modelo_inicial": contar("modelo"),
-        "por_modelo_final": contar("modelo_final"),
-        "por_resultado": contar("resultado"),
+        "por_ejecutor": por_ejecutor,
+        "hechas_por_portero": por_ejecutor.get("portero", 0),
+        "delegadas": len(entradas) - por_ejecutor.get("portero", 0),
+        "por_nivel_asignado": contar(lambda e: e.get("modelo"), niveladas),
+        "por_nivel_final": contar(lambda e: e.get("modelo_final", e.get("modelo")), niveladas),
+        "por_resultado": contar(lambda e: e.get("resultado"), entradas),
         "por_nivel": por_nivel,
         "por_rango": por_rango,
-        "tokens_por_modelo": tokens,
-        "usd": coste,
-        "usd_todo_opus": coste_opus,
-        "ahorro_pct": None if not coste_opus else 100.0 * (1 - coste / coste_opus),
+        "tokens_subagentes": tokens,
+        "usd_subagentes": usd,
     }
 
 
@@ -126,19 +123,23 @@ def informe(a, sug, invalidas, ruta_log):
         return ("## Estadísticas del Portero\n\nTodavía no hay datos en `%s`. "
                 "Se generan al usar `/portero <tarea>`." % ruta_log)
     L = ["## Estadísticas del Portero", ""]
-    L.append("%d subtareas en %d ejecuciones (%s → %s). Delegadas: %d · hechas por el propio Portero: %d."
-             % (a["total"], a["ejecuciones"], (a["desde"] or "?")[:10], (a["hasta"] or "?")[:10],
-                a["delegadas"], a["hechas_por_portero"]))
+    L.append("%d subtareas en %d ejecuciones (%s → %s)." % (
+        a["total"], a["ejecuciones"], (a["desde"] or "?")[:10], (a["hasta"] or "?")[:10]))
     if invalidas:
         L.append("_Aviso: se ignoraron %d líneas no válidas del log._" % invalidas)
 
-    L += ["", "### Distribución por modelo", ""]
+    L += ["", "### Quién hizo cada subtarea", ""]
+    filas = [[comun.NOMBRE_EJECUTOR.get(k, k), n, comun.fmt_pct(comun.pct(n, a["total"]))]
+             for k, n in sorted(a["por_ejecutor"].items(), key=lambda x: -x[1])]
+    L.append(tabla(["Ejecutor", "Subtareas", "%"], filas))
+
+    L += ["", "### Nivel asignado por la rúbrica", ""]
     filas = []
-    for m in comun.MODELOS + ("portero",):
-        ini, fin = a["por_modelo_inicial"].get(m, 0), a["por_modelo_final"].get(m, 0)
+    for m in comun.MODELOS:
+        ini, fin = a["por_nivel_asignado"].get(m, 0), a["por_nivel_final"].get(m, 0)
         if ini or fin:
-            filas.append([comun.NOMBRE_MODELO[m], ini, comun.fmt_pct(comun.pct(ini, a["total"])), fin])
-    L.append(tabla(["Modelo", "Asignado", "%", "Final (tras escalar)"], filas))
+            filas.append([comun.NOMBRE_MODELO[m], ini, fin])
+    L.append(tabla(["Nivel", "Asignado", "Final (tras escalar)"], filas) if filas else "Sin datos de nivel.")
 
     L += ["", "### Tasa de escalada por nivel", ""]
     filas = []
@@ -150,7 +151,7 @@ def informe(a, sug, invalidas, ruta_log):
         filas.append(["%s %s" % (comun.NOMBRE_MODELO[m], ef), d["n"],
                       comun.fmt_pct(comun.pct(d["escaladas"], d["n"])), comun.fmt_pct(comun.pct(d["fallidas"], d["n"]))])
     L.append(tabla(["Nivel inicial", "Subtareas", "Escalaron", "Fallaron al final"], filas) if filas
-             else "Sin subtareas delegadas.")
+             else "Sin subtareas con nivel.")
 
     L += ["", "### Por rango de puntaje", ""]
     filas = []
@@ -165,13 +166,16 @@ def informe(a, sug, invalidas, ruta_log):
                       comun.fmt_pct(comun.pct(esc, pr["n"])), comun.fmt_pct(comun.pct(sob, pr["n"]))])
     L.append(tabla(["Puntaje", "Asignación actual", "Subtareas", "Escalaron", "Sobredimensionadas"], filas))
 
-    if a["tokens_por_modelo"]:
-        L += ["", "### Ahorro acumulado (estimación)", ""]
-        L.append("Tokens de subagentes: " + ", ".join("%s %s" % (comun.NOMBRE_MODELO[m], comun.fmt_num(t))
-                                                    for m, t in sorted(a["tokens_por_modelo"].items())))
-        L.append("Coste aprox. $%.4f frente a $%.4f con Opus para todo → ahorro ≈ %s."
-                 % (a["usd"], a["usd_todo_opus"], comun.fmt_pct(a["ahorro_pct"])))
-        L.append("_Estimación: mismos tokens a precio de cada modelo; no incluye los turnos del propio Portero._")
+    L += ["", "### Consumo medido", ""]
+    if a["tokens_subagentes"]:
+        L.append("Tokens de subagentes: " + ", ".join("%s %s" % (comun.NOMBRE_MODELO.get(m, m), comun.fmt_num(t))
+                                                    for m, t in sorted(a["tokens_subagentes"].items())) + ".")
+    else:
+        L.append("No hay tokens de subagentes registrados.")
+    L.append("El trabajo del propio Portero no se puede medir desde dentro. Para ver cuánto de tu límite se lleva, "
+             "usa **/usage** (pulsa `w` para ver la semana).")
+    if a["usd_subagentes"]:
+        L.append("_Si pagas por API, los subagentes costaron unos $%.4f (estimación a precio de lista)._" % a["usd_subagentes"])
 
     L += ["", "### Sugerencias de ajuste", ""]
     if sug:
@@ -185,11 +189,12 @@ def informe(a, sug, invalidas, ruta_log):
 
 
 def resumen(a, sug):
-    if a["delegadas"] == 0:
+    n = sum(a["por_nivel_asignado"].values())
+    if n == 0:
         return "Calibración: sin datos todavía."
     if not sug:
-        return "Calibración: %d subtareas registradas, sin desviaciones relevantes." % a["delegadas"]
-    return "Calibración (%d subtareas registradas): %s" % (a["delegadas"], " ".join(sug[:3]))
+        return "Calibración: %d subtareas registradas, sin desviaciones relevantes." % n
+    return "Calibración (%d subtareas registradas): %s" % (n, " ".join(sug[:3]))
 
 
 def main(argv=None):

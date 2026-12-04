@@ -1,6 +1,6 @@
 {
   "name": "portero",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Divide una tarea y manda cada parte al modelo (Haiku, Sonnet u Opus) y esfuerzo más baratos que la hagan bien, con escalada, verificación y log de ahorro.",
   "author": { "name": "STEFANO-AG" },
   "repository": "https://github.com/STEFANO-AG/Portero",

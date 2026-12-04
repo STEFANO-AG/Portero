@@ -1,0 +1,56 @@
+{
+  "coste_usd": 0.1610044,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.161
+  },
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 294445,
+      "sin_lectura_cache": 28121,
+      "salida": 3652
+    }
+  },
+  "tokens_total": 294445,
+  "tokens_sin_lectura_cache": 28121,
+  "turnos": 12,
+  "error": false,
+  "llamadas": [],
+  "reporte": "Ya está hecho y registrado; ahora te dejo el reporte.\n\n## Reporte del Portero\nEl worker reintenta cada trabajo hasta 3 intentos, con esperas de 10 ms y 20 ms entre ellos. Si falla los 3, llama a `cola.fallar(trabajo, err)`. Si no, llama a `cola.completar` como antes, así que `procesados` solo cuenta los trabajos que acaban bien. `cola.js` tiene dos funciones nuevas: `fallar`, que saca el trabajo de `enCurso` y lo guarda, y `fallidos()`, que devuelve la lista con `{trabajo, err}`.\n\n| # | Subtarea | Nivel | Ejecutor | Escaladas | Resultado |\n|---|---|---|---|---|---|\n| 1 | Reintentos, `fallar`/`fallidos` y tests | Sonnet medium | Portero | 0 | completado |\n\n**Verificación:** `npm test` pasa con 5 de 5. Los 3 tests nuevos están en `test/worker.test.js` y cubren reintento con éxito, 3 fallos con `fallar` y espera creciente, y el caso sin errores.\n**Consumo:** no se lanzó ningún subagente. El consumo real está en /usage.\n**Pendiente o riesgos:** hay un fallo que ya existía y que no he tocado. En `cola.siguiente()`, dos workers concurrentes pueden leer el mismo `pendientes[0]` antes del `await reservar` y los dos hacen `shift`. Con varios workers un trabajo puede procesarse dos veces y otro perderse. Los tests usan un solo worker, así que no lo ven. Arreglarlo es concurrencia y tocaría Opus. Dime si quieres que lo haga.\n\nTodo lo hice yo en Sonnet, que es lo mismo que trabajar con /model sonnet.",
+  "nombre": "T4",
+  "modo": "portero",
+  "tarea": "Añade reintentos al worker de src/colas/worker.js: si el manejador lanza un error, reintenta el mismo trabajo hasta 3 intentos en total, esperando 10 ms × 2^(intento-1) entre intentos. Si falla los 3, llama a cola.fallar(trabajo, err), una función nueva de src/colas/cola.js que saca el trabajo de enCurso y lo guarda en una lista que devuelve cola.fallidos(). Los trabajos que acaban bien se completan con cola.completar como ahora (procesados solo cuenta esos). Añade tests.",
+  "duracion_s": 31,
+  "tests_propios": "# pass 5 # fail 0",
+  "aceptacion": "# pass 3 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "2 files changed, 31 insertions(+), 7 deletions(-)",
+  "log_portero": [
+    {
+      "fecha": "2026-12-04T18:07:56Z",
+      "ejecucion": "20261204-180756-af35",
+      "tarea": "Reintentos en worker de colas con cola.fallar y fallidos",
+      "id": 1,
+      "subtarea": "Reintentos en worker, fallar y fallidos, tests",
+      "puntaje": 5,
+      "desglose": {
+        "A": 1,
+        "Al": 1,
+        "P": 1,
+        "R": 0,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "sonnet",
+      "esfuerzo": "medium",
+      "ejecutor": "portero",
+      "escaladas": 0,
+      "modelo_final": "sonnet",
+      "esfuerzo_final": "medium",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": null,
+      "sobredimensionada": false,
+      "tipo": "implementacion"
+    }
+  ]
+}

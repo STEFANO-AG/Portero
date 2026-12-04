@@ -11,6 +11,10 @@ RUTA_LOG = os.path.join(DIR_PORTERO, "log.jsonl")
 MODELOS = ("haiku", "sonnet", "opus", "fable")
 ESFUERZOS = ("low", "medium", "high", "xhigh", "max")
 RESULTADOS = ("completado", "parcial", "fallido", "cancelado")
+EJECUTORES = ("portero", "ligero", "estandar", "experto")
+EJECUTOR_POR_MODELO = {"haiku": "ligero", "sonnet": "estandar", "opus": "experto", "fable": "experto"}
+NOMBRE_EJECUTOR = {"portero": "El Portero", "ligero": "portero-ligero", "estandar": "portero-estandar",
+                   "experto": "portero-experto"}
 NOMBRE_MODELO = {"haiku": "Haiku", "sonnet": "Sonnet", "opus": "Opus", "fable": "Fable", "portero": "Portero"}
 
 # Valores por defecto si config.json falta o está incompleto (deben coincidir con config.json).
@@ -44,6 +48,17 @@ def cargar_config(ruta=None):
             return json.load(f)
     except (OSError, ValueError):
         return {}
+
+
+def ejecutor_de(s):
+    """Quién hizo la subtarea. Compatible con logs antiguos (modelo=portero, sin campo ejecutor)."""
+    if s.get("ejecutor"):
+        return s["ejecutor"]
+    if s.get("modelo") == "portero":
+        return "portero"
+    if s.get("intentos") or isinstance(s.get("tokens"), int):
+        return EJECUTOR_POR_MODELO.get(s.get("modelo_final", s.get("modelo")), "estandar")
+    return "portero"
 
 
 def rangos(config):

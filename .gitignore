@@ -4,5 +4,5 @@ claude/portero/log.jsonl
 pruebas/proyecto-ejemplo/.claude/
 pruebas/proyecto-ejemplo/node_modules/
 dist/
-pruebas/*/resultados/*.jsonl
-pruebas/*/resultados/*.err
+pruebas/**/*.jsonl
+pruebas/**/*.err

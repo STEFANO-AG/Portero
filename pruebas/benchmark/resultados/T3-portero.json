@@ -1,57 +1,57 @@
 {
-  "coste_usd": 0.295052105,
+  "coste_usd": 0.38168670000000005,
   "coste_por_modelo": {
-    "claude-sonnet-5-5": 0.1353,
-    "claude-opus-5-5": 0.158,
-    "claude-haiku-5-5": 0.0017
+    "claude-sonnet-5-5": 0.1459,
+    "claude-opus-5-5": 0.2358
   },
-  "turnos": 5,
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 246656,
+      "sin_lectura_cache": 26811,
+      "salida": 2778
+    },
+    "claude-opus-5-5": {
+      "total": 145761,
+      "sin_lectura_cache": 21565,
+      "salida": 6878
+    }
+  },
+  "tokens_total": 392417,
+  "tokens_sin_lectura_cache": 48376,
+  "turnos": 6,
   "error": false,
   "llamadas": [
     {
-      "id": "toolu_01GoSff3jMvehMxTVN3yXL7p",
-      "mensaje": "msg_011ChbN8d22Yau687XGMG25i",
+      "id": "toolu_01XorzyjxiN1MiaHfzMgKkjt",
+      "mensaje": "msg_011Chh8odggxfBqh88smU7zi",
       "subagente": "portero:portero-experto",
       "modelo": "opus",
       "esfuerzo": "high",
       "fondo": false,
-      "descripcion": "Diagnosticar y arreglar cola",
+      "descripcion": "Arreglar carrera en colas",
       "estado": "completado",
       "necesita_escalar": "no",
-      "tokens": 13958,
-      "paralelo": false
-    },
-    {
-      "id": "toolu_01UvLPrxsh7AoVzUdwpmYhhS",
-      "mensaje": "msg_011ChbNCAbecBKnHP8HhpiLm",
-      "subagente": "portero:portero-ligero",
-      "modelo": "haiku",
-      "esfuerzo": "low",
-      "fondo": false,
-      "descripcion": "Verificar tests de colas",
-      "estado": "completado",
-      "necesita_escalar": "no",
-      "tokens": 8628,
+      "tokens": 16445,
       "paralelo": false
     }
   ],
-  "reporte": "## Reporte del Portero\nLa causa estaba en `siguiente()` de `src/colas/cola.js`. Leía `pendientes[0]`, esperaba con `await reservar()` y solo después hacía `shift()`. Durante esa espera, varios workers leían el mismo trabajo, así que se duplicaba. Después cada uno sacaba un elemento distinto de la cola, y esos elementos se perdían sin procesarse.\n\nEl arreglo hace el `shift()` y el `enCurso.add` de forma síncrona antes del `await`. Si `reservar` falla, el trabajo vuelve a la cabeza de la cola. La API pública no cambia y `worker.js` no se ha tocado.\n\nEl nuevo `test/colas.test.js` tiene dos casos: dos `siguiente()` concurrentes y 4 workers con 20 trabajos. Con el código original ambos fallan, con un trabajo entregado 4 veces y otros perdidos. Con el arreglo pasan.\n\n| # | Subtarea | Modelo | Esfuerzo | Escaladas | Resultado |\n|---|---|---|---|---|---|\n| 1 | Diagnóstico, arreglo y test de la carrera | Opus | high | 0 | completado |\n| 2 | Verificación (3 ejecuciones de `npm test`) | Haiku | low | 0 | completado |\n\n**Verificación:** `npm test` pasó 4/4 en las 3 ejecuciones, sin intermitencias. El proyecto no tiene linter ni build. · **Revisión Opus:** no aplica (ninguna subtarea con R=2).\n\n### Ahorro estimado\nCoste de los subagentes ≈ **$0.0907**. Con Opus para todo habría sido ≈ **$0.1446**, así que el ahorro es ≈ **37 %**. Es una estimación y no incluye los turnos del propio Portero.\n\n**Pendiente o riesgos:**\n- Si el manejador lanza un error, el trabajo se queda en `enCurso` para siempre. No se reintenta ni cuenta como procesado, así que también se pierde. Es el TODO de reintentos de `worker.js`, y no lo toqué por quedar fuera del alcance.\n- `enCurso` usa el id como clave, así que dos trabajos con el mismo id se pisarían.\n- La cola es solo en memoria, sin persistencia.",
+  "reporte": "## Reporte del Portero\n\n**Causa:** en `siguiente()` (`src/colas/cola.js`) se leía `pendientes[0]`, luego se hacía `await reservar()` y solo después `shift()`. Dos workers podían leer la misma cabeza. Con la cola [A, B], los dos devolvían A y el segundo `shift()` descartaba B. Así A se procesaba dos veces y B se perdía.\n\n**Arreglo:** ahora `shift()` y `enCurso.add` ocurren antes de cualquier `await`. Si `reservar()` falla, el trabajo vuelve a la cabeza de la cola. La API pública no cambia y `worker.js` no se ha tocado.\n\n**Test:** `test/cola.test.js` tiene 3 casos deterministas, sin sleeps. Fallaron 3/3 con el código original y pasan con el arreglo.\n\n| # | Subtarea | Nivel | Ejecutor | Escaladas | Resultado |\n|---|---|---|---|---|---|\n| 1 | Diagnóstico, arreglo y test | Opus high | portero-experto | 0 | completado |\n\n**Verificación:** `npm test` da 5/5 pass. No hubo revisión Opus adicional (R=1, y lo hizo Opus).\n\n### Consumo\nSubagente Opus: 16.445 tokens. Mi propio consumo no se puede medir desde dentro; el total real está en /usage.\n\n**Pendiente o riesgos:** hay dos problemas fuera del alcance que dejé sin tocar:\n- En `worker.js`, si el manejador lanza un error no se llama a `completar()`. El trabajo se queda para siempre en `enCurso`, sin reintento.\n- `completar()` suma a procesados aunque el id no estuviera en curso.\n\nEl subagente no pudo hacer la comprobación con `git stash`. Ejecutó el test antes de aplicar el arreglo y falló 3/3, lo que equivale a esa comprobación.",
   "nombre": "T3",
   "modo": "portero",
   "tarea": "En el sistema de colas (src/colas/) a veces dos workers procesan el mismo trabajo y otros trabajos se pierden. Encuentra la causa y arréglalo sin cambiar la API pública (encolar, siguiente, completar, estado y arrancarWorker). Añade un test que lo demuestre.",
-  "duracion_s": 78,
-  "tests_propios": "# pass 4 # fail 0",
+  "duracion_s": 83,
+  "tests_propios": "# pass 5 # fail 0",
   "aceptacion": "# pass 1 # fail 0",
   "aceptacion_ok": true,
-  "diff": "1 file changed, 13 insertions(+), 3 deletions(-)",
+  "diff": "1 file changed, 14 insertions(+), 4 deletions(-)",
   "log_portero": [
     {
-      "fecha": "2026-12-01T17:02:44Z",
-      "ejecucion": "20261201-170244-9ddc",
-      "tarea": "Arreglar carrera en cola de trabajos con test",
+      "fecha": "2026-12-04T18:11:37Z",
+      "ejecucion": "20261204-181137-7471",
+      "tarea": "Arreglar carrera en colas con duplicados y perdidas y anadir test",
       "id": 1,
-      "subtarea": "Diagnosticar, arreglar y testear carrera en cola",
-      "puntaje": 6,
+      "subtarea": "Diagnostico, arreglo y test de la carrera en siguiente",
+      "puntaje": 10,
       "desglose": {
         "A": 1,
         "Al": 1,
@@ -62,40 +62,15 @@
       },
       "modelo": "opus",
       "esfuerzo": "high",
+      "ejecutor": "experto",
       "escaladas": 0,
       "modelo_final": "opus",
       "esfuerzo_final": "high",
       "resultado": "completado",
       "confianza": "alta",
-      "tokens": 13958,
+      "tokens": 16445,
       "sobredimensionada": false,
       "tipo": "implementacion"
-    },
-    {
-      "fecha": "2026-12-01T17:02:44Z",
-      "ejecucion": "20261201-170244-9ddc",
-      "tarea": "Arreglar carrera en cola de trabajos con test",
-      "id": 2,
-      "subtarea": "Verificar tests 3 ejecuciones",
-      "puntaje": 1,
-      "desglose": {
-        "A": 0,
-        "Al": 0,
-        "P": 0,
-        "R": 0,
-        "C": 1,
-        "I": 0
-      },
-      "modelo": "haiku",
-      "esfuerzo": "low",
-      "escaladas": 0,
-      "modelo_final": "haiku",
-      "esfuerzo_final": "low",
-      "resultado": "completado",
-      "confianza": "alta",
-      "tokens": 8628,
-      "sobredimensionada": false,
-      "tipo": "verificacion"
     }
   ]
 }

@@ -1,0 +1,28 @@
+{
+  "coste_usd": 0.0993185,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.0993
+  },
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 160026,
+      "sin_lectura_cache": 17101,
+      "salida": 2773
+    }
+  },
+  "tokens_total": 160026,
+  "tokens_sin_lectura_cache": 17101,
+  "turnos": 8,
+  "error": false,
+  "llamadas": [],
+  "reporte": "`validarRegistro` ahora rechaza los emails con formato inválido y devuelve un error con `campo: 'email'`. Los 5 tests pasan con `npm test`.\n\n- **Validación** (`src/registro/formulario.js`): el email debe cumplir `^[^\\s@]+@[^\\s@.]+(\\.[^\\s@.]+)+$`. Es decir, sin espacios, una sola `@` y un dominio con al menos un punto. «ana@» y «ana @ejemplo.com» dan error.\n- **Email vacío**: sigue dando «El email es obligatorio». Si hay valor pero el formato es malo, el mensaje es «El formato del email no es válido». Nunca salen los dos errores a la vez.\n- **Tests** (`test/formulario.test.js`): añadí tres.\n  - Siete formatos inválidos, incluidos «ana@», «ana @ejemplo.com», «ana@ejemplo» y «ana@@ejemplo.com».\n  - El email vacío o `undefined` sigue dando un único error de email.\n  - Dos emails válidos, incluido uno con `+` y subdominio.\n\nAl intentar añadir los tests con un `cat >>` en Bash, el comando fue rechazado, así que reescribí `test/formulario.test.js` entero con Write. Los dos tests que ya existían quedaron igual.\n\nLa regla es deliberadamente simple. «ana@ejemplo» (sin punto en el dominio) se rechaza, aunque técnicamente podría ser válido en una red interna.",
+  "nombre": "T2",
+  "modo": "sonnet",
+  "tarea": "En src/registro/formulario.js, validarRegistro debe rechazar también los emails con formato inválido (por ejemplo «ana@» o «ana @ejemplo.com»), devolviendo un error con campo 'email'. Los emails vacíos ya dan error y deben seguir dándolo. Añade tests de esto en test/.",
+  "duracion_s": 23,
+  "tests_propios": "# pass 5 # fail 0",
+  "aceptacion": "# pass 4 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "2 files changed, 26 insertions(+), 1 deletion(-)",
+  "log_portero": []
+}

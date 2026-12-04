@@ -70,21 +70,38 @@ class TestRegistrar(Temporal):
             self.assertIn(campo, lineas[0])
         self.assertEqual(lineas[1]["tokens"], 5000)
         self.assertEqual(lineas[1]["modelo_final"], "opus")
-        self.assertIn("Ahorro estimado", out)
+        self.assertEqual(lineas[1]["ejecutor"], "experto")  # deducido del último intento (escaló a Opus)
+        self.assertIn("### Consumo", out)
+        self.assertNotIn("ahorro", out.lower())
 
-    def test_calculo_de_ahorro(self):
+    def test_calculo_de_consumo(self):
         config = registrar.comun.cargar_config(CONFIG)
-        a = registrar.calcular_ahorro([subtarea(tokens=1_000_000), subtarea(modelo="opus", esfuerzo="high",
-                                                                            tokens=1_000_000)], config)
-        # Haiku pesa 1/40 de Opus con los precios de lista: (0,025 + 1) / 2 = 0,5125 → ahorro 48,75 %
-        self.assertAlmostEqual(a["ahorro_pct"], 48.75, places=2)
-        self.assertEqual(a["subtareas_sin_tokens"], 0)
+        c = registrar.calcular_consumo([subtarea(tokens=1000), subtarea(modelo="opus", esfuerzo="high", tokens=3000),
+                                        subtarea(modelo="sonnet", esfuerzo="medium", ejecutor="portero")], config)
+        self.assertEqual(c["tokens"], 4000)
+        self.assertEqual(c["por_modelo"]["haiku"]["tokens"], 1000)
+        self.assertEqual(c["del_portero"], 1)
+        self.assertGreater(c["usd"], 0)
+        self.assertNotIn("ahorro", registrar.informe_consumo(c).lower())
+
+    def test_consumo_sin_subagentes_en_una_linea(self):
+        config = registrar.comun.cargar_config(CONFIG)
+        c = registrar.calcular_consumo([subtarea(modelo="sonnet", esfuerzo="medium", ejecutor="portero")], config)
+        texto = registrar.informe_consumo(c)
+        self.assertEqual(texto.count("\n"), 0)
+        self.assertIn("/usage", texto)
 
     def test_portero_y_sin_tokens(self):
         config = registrar.comun.cargar_config(CONFIG)
-        a = registrar.calcular_ahorro([subtarea(modelo="portero", esfuerzo="-"), subtarea()], config)
-        self.assertIsNone(a["ahorro_pct"])
-        self.assertEqual(a["subtareas_sin_tokens"], 1)
+        c = registrar.calcular_consumo([subtarea(modelo="portero", esfuerzo="-"), subtarea(ejecutor="ligero")], config)
+        self.assertEqual(c["del_portero"], 1)
+        self.assertEqual(c["sin_tokens"], 1)
+        self.assertIn("/usage", registrar.informe_consumo(c))
+
+    def test_rechaza_ejecutor_desconocido(self):
+        code, _, err = self.registrar({"subtareas": [subtarea(ejecutor="becario")]})
+        self.assertEqual(code, 2)
+        self.assertIn("ejecutor", err)
 
     def test_rechaza_datos_invalidos_sin_escribir_nada(self):
         for mala in (subtarea(modelo="gpt"), subtarea(puntaje=13), subtarea(resultado="ok"),
@@ -99,7 +116,9 @@ class TestRegistrar(Temporal):
         with open(ruta, "w", encoding="utf-8") as f:
             f.write("tarea=Migrar a JWT\n"
                     "id=1 | subtarea=Explorar src/auth/*.js | tipo=exploracion | puntaje=2 | desglose=0/2/0/0/0/0"
-                    " | modelo=haiku | esfuerzo=low | escaladas=0 | resultado=completado | intentos=haiku:low:1000:completado\n"
+                    " | modelo=haiku | esfuerzo=low | ejecutor=ligero | escaladas=0 | resultado=completado | intentos=haiku:low:1000:completado\n"
+                    "id=3 | subtarea=Hecha por el Portero | puntaje=5 | modelo=sonnet | esfuerzo=medium | ejecutor=portero"
+                    " | escaladas=0 | resultado=completado\n"
                     "\n# comentario\n"
                     "id=2 | subtarea=Diseño: access y refresh | puntaje=10 | modelo=sonnet | esfuerzo=high | escaladas=1"
                     " | modelo_final=opus | esfuerzo_final=high | resultado=completado | sobredimensionada=si"
@@ -108,14 +127,17 @@ class TestRegistrar(Temporal):
         with redirect_stdout(out), redirect_stderr(io.StringIO()):
             code = registrar.main(["--log", self.log, "--config", CONFIG, "--archivo", ruta])
         self.assertEqual(code, 0)
-        l1, l2 = self.lineas_log()
+        lineas = {l["id"]: l for l in self.lineas_log()}
+        l1, l2 = lineas[1], lineas[2]
+        self.assertEqual(lineas[3]["ejecutor"], "portero")
+        self.assertIsNone(lineas[3]["tokens"])
         self.assertEqual(l1["tarea"], "Migrar a JWT")
         self.assertEqual(l1["desglose"], {"A": 0, "Al": 2, "P": 0, "R": 0, "C": 0, "I": 0})
         self.assertEqual(l1["tokens"], 1000)
         self.assertEqual(l2["subtarea"], "Diseño: access y refresh")
         self.assertTrue(l2["sobredimensionada"])
         self.assertEqual(l2["tokens"], 2000)  # el intento de Opus no tenía tokens
-        self.assertIn("Ahorro estimado", out.getvalue())
+        self.assertIn("Subtareas hechas por el propio Portero: 1", out.getvalue())
 
     def test_formato_de_lineas_invalido(self):
         ruta = os.path.join(self.dir, "entrada.txt")
@@ -157,7 +179,7 @@ class TestStats(Temporal):
         informe = self.correr()
         self.assertIn("Haiku escala el 40 % de las veces en tareas con puntaje 3 o 4: sube ese rango a Sonnet medium.",
                       informe)
-        self.assertIn("Distribución por modelo", informe)
+        self.assertIn("Quién hizo cada subtarea", informe)
         self.assertIn("Tasa de escalada por nivel", informe)
         self.assertIn("Haiku escala el 40 %", self.correr("--resumen"))
 
@@ -185,7 +207,8 @@ class TestStats(Temporal):
                                                                                    puntaje=10, tokens=800)]})
         informe = self.correr()
         self.assertIn("2 subtareas en 1 ejecuciones", informe)
-        self.assertIn("Ahorro acumulado", informe)
+        self.assertIn("Consumo medido", informe)
+        self.assertNotIn("ahorro", informe.lower())
 
 
 class TestValidar(unittest.TestCase):
@@ -236,6 +259,18 @@ class TestValidar(unittest.TestCase):
     def test_detecta_lanzador_ausente(self):
         os.remove(os.path.join(self.raiz, "skills", "portero-stats", "portero-stats.sh"))
         self.assertIn("falta portero-stats.sh", " ".join(validar.validar(self.raiz).errores))
+
+    def test_detecta_algoritmo_ausente(self):
+        os.remove(os.path.join(self.raiz, "skills", "portero", "algoritmo.md"))
+        self.assertIn("falta algoritmo.md", " ".join(validar.validar(self.raiz).errores))
+
+    def test_detecta_activacion_automatica(self):
+        self.editar("skills/portero/SKILL.md", "disable-model-invocation: true\n", "")
+        self.assertIn("disable-model-invocation", " ".join(validar.validar(self.raiz).errores))
+
+    def test_detecta_cambio_de_modelo_en_stats(self):
+        self.editar("skills/portero-stats/SKILL.md", "effort: low\n", "model: haiku\neffort: low\n")
+        self.assertIn("no debe fijar 'model'", " ".join(validar.validar(self.raiz).errores))
 
     def test_detecta_dolar_posicional_en_skill(self):
         self.editar("skills/portero/SKILL.md", "# El Portero\n", "# El Portero\nCuesta $1.\n")
@@ -323,6 +358,17 @@ class TestLanzador(unittest.TestCase):
         self.lanzar(SRC, "registrar", self.proyecto, entrada=self.LINEA)
         self.assertTrue(os.path.isfile(os.path.join(dest, "log.jsonl")))
 
+    def test_registrar_sin_ruta_desde_una_subcarpeta(self):
+        dest = os.path.join(self.proyecto, ".claude", "portero")
+        os.makedirs(dest)
+        shutil.copy(CONFIG, dest)
+        sub = os.path.join(self.proyecto, "src", "colas")
+        os.makedirs(sub)
+        r = subprocess.run(["bash", os.path.join(SRC, "skills", "portero", "portero.sh"), "registrar"],
+                           input=self.LINEA, cwd=sub, env=self.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(os.path.isfile(os.path.join(dest, "log.jsonl")))
+
     def test_instalacion_clasica_usa_su_raiz(self):
         r = subprocess.run(["bash", os.path.join(RAIZ_REPO, "instalar.sh"), "--personal"],
                            cwd=self.proyecto, env=self.env, capture_output=True, text=True)
@@ -333,6 +379,16 @@ class TestLanzador(unittest.TestCase):
         self.assertIn("- Subagentes: portero-ligero", out)
         self.lanzar(raiz, "registrar", self.proyecto, entrada=self.LINEA)
         self.assertTrue(os.path.isfile(os.path.join(raiz, "portero", "log.jsonl")))
+
+    def test_algoritmo_sustituye_rutas(self):
+        raro = os.path.join(self.dir, "mi proyecto & más")
+        os.makedirs(raro)
+        out = self.lanzar(SRC, "algoritmo", raro)
+        dir_skill = os.path.join(SRC, "skills", "portero")
+        self.assertIn('bash "%s/portero.sh" registrar <<' % dir_skill, out)
+        self.assertNotIn("${CLAUDE_SKILL_DIR}", out)
+        self.assertNotIn("${CLAUDE_PROJECT_DIR}", out)
+        self.assertIn("## Paso 2: puntuar", out)
 
     def test_stats_sin_proyecto_no_falla(self):
         out = subprocess.run(["bash", os.path.join(SRC, "skills", "portero-stats", "portero-stats.sh")],

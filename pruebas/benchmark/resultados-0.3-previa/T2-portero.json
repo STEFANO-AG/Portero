@@ -1,0 +1,56 @@
+{
+  "coste_usd": 0.14675899999999997,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.1468
+  },
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 243952,
+      "sin_lectura_cache": 26502,
+      "salida": 3171
+    }
+  },
+  "tokens_total": 243952,
+  "tokens_sin_lectura_cache": 26502,
+  "turnos": 8,
+  "error": false,
+  "llamadas": [],
+  "reporte": "## Reporte del Portero\n`validarRegistro` ahora rechaza los emails con formato inválido, como «ana@» o «ana @ejemplo.com». Devuelve un error con `campo: 'email'`. El email vacío sigue dando el error de «obligatorio». Añadí dos tests en `test/formulario.test.js`: uno con 7 emails inválidos y otro para el email vacío.\n\nEl formato válido es: sin espacios, una sola `@` y un dominio con al menos un punto, sin tramos vacíos. Por eso `ana@ejemplo` (sin punto en el dominio) también se rechaza. Es una decisión mía, no la pediste.\n\n| # | Subtarea | Nivel | Ejecutor | Escaladas | Resultado |\n|---|---|---|---|---|---|\n| 1 | Regla de email y tests | Sonnet medium | Portero | 0 | completado |\n\n**Verificación:** `npm test` pasa, 4 de 4. · **Revisión Opus:** no aplica.\n\n### Consumo\nNo lancé ningún subagente. Hice la tarea yo en Sonnet, como si hubieras trabajado con `/model sonnet`. Mi propio consumo no se puede medir desde dentro; el total real está en `/usage`.\n\n**Pendiente o riesgos:** ninguno. El único supuesto es que `ana@ejemplo` sin punto se rechaza.",
+  "nombre": "T2",
+  "modo": "portero",
+  "tarea": "En src/registro/formulario.js, validarRegistro debe rechazar también los emails con formato inválido (por ejemplo «ana@» o «ana @ejemplo.com»), devolviendo un error con campo 'email'. Los emails vacíos ya dan error y deben seguir dándolo. Añade tests de esto en test/.",
+  "duracion_s": 25,
+  "tests_propios": "# pass 4 # fail 0",
+  "aceptacion": "# pass 4 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "2 files changed, 17 insertions(+), 1 deletion(-)",
+  "log_portero": [
+    {
+      "fecha": "2026-12-04T18:07:51Z",
+      "ejecucion": "20261204-180751-e32c",
+      "tarea": "Validar formato de email en validarRegistro con tests",
+      "id": 1,
+      "subtarea": "Regla de email y tests",
+      "puntaje": 5,
+      "desglose": {
+        "A": 1,
+        "Al": 1,
+        "P": 1,
+        "R": 1,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "sonnet",
+      "esfuerzo": "medium",
+      "ejecutor": "portero",
+      "escaladas": 0,
+      "modelo_final": "sonnet",
+      "esfuerzo_final": "medium",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": null,
+      "sobredimensionada": false,
+      "tipo": "implementacion"
+    }
+  ]
+}

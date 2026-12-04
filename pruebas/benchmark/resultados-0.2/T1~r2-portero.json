@@ -96,5 +96,19 @@
       "sobredimensionada": false,
       "tipo": "verificacion"
     }
-  ]
+  ],
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 192263,
+      "sin_lectura_cache": 23519,
+      "salida": 2494
+    },
+    "claude-haiku-5-5": {
+      "total": 74136,
+      "sin_lectura_cache": 10690,
+      "salida": 3242
+    }
+  },
+  "tokens_total": 266399,
+  "tokens_sin_lectura_cache": 34209
 }

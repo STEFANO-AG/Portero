@@ -3,7 +3,8 @@
 # llevan rutas con "..", así que este script resuelve las rutas por dentro.
 #
 #   bash portero.sh contexto  [PROYECTO]   # lo inyecta SKILL.md al cargarse
-#   bash portero.sh registrar [PROYECTO]   # lee la ejecución por stdin y la añade al log
+#   bash portero.sh algoritmo [PROYECTO]   # imprime el algoritmo completo (lo carga SKILL.md cuando hace falta)
+#   bash portero.sh registrar             # lee la ejecución por stdin y la añade al log (proyecto = directorio actual)
 #   bash portero.sh stats     [PROYECTO] [--resumen|--json]
 #
 # Dónde viven config.json y log.jsonl (el primero que aplique):
@@ -14,8 +15,13 @@
 
 accion="${1:-}"
 proyecto="${2:-}"
-[ -n "$proyecto" ] && [ -d "$proyecto" ] || proyecto="$PWD"
-[ $# -ge 2 ] && shift 2 || shift $#
+if [ -n "$proyecto" ] && [ -d "$proyecto" ]; then shift 2; else proyecto="$PWD"; [ $# -ge 1 ] && shift 1; fi
+# Si se trabaja en una subcarpeta, sube hasta la carpeta que tenga su propio .claude/portero/config.json.
+d="$proyecto"
+while [ -n "$d" ] && [ "$d" != "/" ]; do
+  if [ -f "${d}/.claude/portero/config.json" ]; then proyecto="$d"; break; fi
+  d="$(dirname "$d")"
+done
 
 dir_skill="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 raiz="$(cd "${dir_skill}/../.." && pwd)"
@@ -57,6 +63,13 @@ case "$accion" in
     fi
     exit 0
     ;;
+  algoritmo)
+    # Imprime algoritmo.md con las rutas ya sustituidas (al leerlo así, Claude Code no las sustituye).
+    esc() { printf '%s' "$1" | sed -e 's/[&|\\]/\\&/g'; }
+    sed -e "s|\${CLAUDE_SKILL_DIR}|$(esc "$dir_skill")|g" -e "s|\${CLAUDE_PROJECT_DIR}|$(esc "$proyecto")|g" \
+      "${dir_skill}/algoritmo.md"
+    exit 0
+    ;;
   registrar)
     [ -n "$py" ] || { echo "ERROR: no hay python3. Añade las líneas a mano en ${log}" >&2; exit 3; }
     mkdir -p "$datos"
@@ -68,7 +81,7 @@ case "$accion" in
     exit 0
     ;;
   *)
-    echo "uso: portero.sh contexto|registrar|stats [PROYECTO]" >&2
+    echo "uso: portero.sh contexto|algoritmo|registrar|stats [PROYECTO]" >&2
     exit 2
     ;;
 esac

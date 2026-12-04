@@ -1,0 +1,120 @@
+{
+  "coste_usd": 0.295052105,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.1353,
+    "claude-opus-5-5": 0.158,
+    "claude-haiku-5-5": 0.0017
+  },
+  "turnos": 5,
+  "error": false,
+  "llamadas": [
+    {
+      "id": "toolu_01GoSff3jMvehMxTVN3yXL7p",
+      "mensaje": "msg_011ChbN8d22Yau687XGMG25i",
+      "subagente": "portero:portero-experto",
+      "modelo": "opus",
+      "esfuerzo": "high",
+      "fondo": false,
+      "descripcion": "Diagnosticar y arreglar cola",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 13958,
+      "paralelo": false
+    },
+    {
+      "id": "toolu_01UvLPrxsh7AoVzUdwpmYhhS",
+      "mensaje": "msg_011ChbNCAbecBKnHP8HhpiLm",
+      "subagente": "portero:portero-ligero",
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "fondo": false,
+      "descripcion": "Verificar tests de colas",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 8628,
+      "paralelo": false
+    }
+  ],
+  "reporte": "## Reporte del Portero\nLa causa estaba en `siguiente()` de `src/colas/cola.js`. Leía `pendientes[0]`, esperaba con `await reservar()` y solo después hacía `shift()`. Durante esa espera, varios workers leían el mismo trabajo, así que se duplicaba. Después cada uno sacaba un elemento distinto de la cola, y esos elementos se perdían sin procesarse.\n\nEl arreglo hace el `shift()` y el `enCurso.add` de forma síncrona antes del `await`. Si `reservar` falla, el trabajo vuelve a la cabeza de la cola. La API pública no cambia y `worker.js` no se ha tocado.\n\nEl nuevo `test/colas.test.js` tiene dos casos: dos `siguiente()` concurrentes y 4 workers con 20 trabajos. Con el código original ambos fallan, con un trabajo entregado 4 veces y otros perdidos. Con el arreglo pasan.\n\n| # | Subtarea | Modelo | Esfuerzo | Escaladas | Resultado |\n|---|---|---|---|---|---|\n| 1 | Diagnóstico, arreglo y test de la carrera | Opus | high | 0 | completado |\n| 2 | Verificación (3 ejecuciones de `npm test`) | Haiku | low | 0 | completado |\n\n**Verificación:** `npm test` pasó 4/4 en las 3 ejecuciones, sin intermitencias. El proyecto no tiene linter ni build. · **Revisión Opus:** no aplica (ninguna subtarea con R=2).\n\n### Ahorro estimado\nCoste de los subagentes ≈ **$0.0907**. Con Opus para todo habría sido ≈ **$0.1446**, así que el ahorro es ≈ **37 %**. Es una estimación y no incluye los turnos del propio Portero.\n\n**Pendiente o riesgos:**\n- Si el manejador lanza un error, el trabajo se queda en `enCurso` para siempre. No se reintenta ni cuenta como procesado, así que también se pierde. Es el TODO de reintentos de `worker.js`, y no lo toqué por quedar fuera del alcance.\n- `enCurso` usa el id como clave, así que dos trabajos con el mismo id se pisarían.\n- La cola es solo en memoria, sin persistencia.",
+  "nombre": "T3",
+  "modo": "portero",
+  "tarea": "En el sistema de colas (src/colas/) a veces dos workers procesan el mismo trabajo y otros trabajos se pierden. Encuentra la causa y arréglalo sin cambiar la API pública (encolar, siguiente, completar, estado y arrancarWorker). Añade un test que lo demuestre.",
+  "duracion_s": 78,
+  "tests_propios": "# pass 4 # fail 0",
+  "aceptacion": "# pass 1 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "1 file changed, 13 insertions(+), 3 deletions(-)",
+  "log_portero": [
+    {
+      "fecha": "2026-12-01T17:02:44Z",
+      "ejecucion": "20261201-170244-9ddc",
+      "tarea": "Arreglar carrera en cola de trabajos con test",
+      "id": 1,
+      "subtarea": "Diagnosticar, arreglar y testear carrera en cola",
+      "puntaje": 6,
+      "desglose": {
+        "A": 1,
+        "Al": 1,
+        "P": 2,
+        "R": 1,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "opus",
+      "esfuerzo": "high",
+      "escaladas": 0,
+      "modelo_final": "opus",
+      "esfuerzo_final": "high",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 13958,
+      "sobredimensionada": false,
+      "tipo": "implementacion"
+    },
+    {
+      "fecha": "2026-12-01T17:02:44Z",
+      "ejecucion": "20261201-170244-9ddc",
+      "tarea": "Arreglar carrera en cola de trabajos con test",
+      "id": 2,
+      "subtarea": "Verificar tests 3 ejecuciones",
+      "puntaje": 1,
+      "desglose": {
+        "A": 0,
+        "Al": 0,
+        "P": 0,
+        "R": 0,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "escaladas": 0,
+      "modelo_final": "haiku",
+      "esfuerzo_final": "low",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 8628,
+      "sobredimensionada": false,
+      "tipo": "verificacion"
+    }
+  ],
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 240106,
+      "sin_lectura_cache": 24331,
+      "salida": 2744
+    },
+    "claude-opus-5-5": {
+      "total": 90252,
+      "sin_lectura_cache": 13362,
+      "salida": 5055
+    },
+    "claude-haiku-5-5": {
+      "total": 37014,
+      "sin_lectura_cache": 5666,
+      "salida": 1835
+    }
+  },
+  "tokens_total": 367372,
+  "tokens_sin_lectura_cache": 43359
+}

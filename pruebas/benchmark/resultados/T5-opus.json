@@ -15,5 +15,14 @@
   "aceptacion": "# pass 6 # fail 0",
   "aceptacion_ok": true,
   "diff": "3 files changed, 73 insertions(+), 6 deletions(-)",
-  "log_portero": []
+  "log_portero": [],
+  "tokens_por_modelo": {
+    "claude-opus-5-5": {
+      "total": 300179,
+      "sin_lectura_cache": 27886,
+      "salida": 8004
+    }
+  },
+  "tokens_total": 300179,
+  "tokens_sin_lectura_cache": 27886
 }

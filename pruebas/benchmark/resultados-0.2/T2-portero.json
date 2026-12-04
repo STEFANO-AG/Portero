@@ -1,0 +1,114 @@
+{
+  "coste_usd": 0.180881,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.1801,
+    "claude-haiku-5-5": 0.0008
+  },
+  "turnos": 5,
+  "error": false,
+  "llamadas": [
+    {
+      "id": "toolu_01PXfgYbQpGzGJdbzKbhBx15",
+      "mensaje": "msg_011ChbN8ccxQBb6C9cJFfkKq",
+      "subagente": "portero:portero-estandar",
+      "modelo": "sonnet",
+      "esfuerzo": "medium",
+      "fondo": false,
+      "descripcion": "Validar formato de email",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 10027,
+      "paralelo": false
+    },
+    {
+      "id": "toolu_01RHc5U8DpaGHvAkbewxQSUz",
+      "mensaje": "msg_011ChbNB6QN3T9TKoVxaM9bC",
+      "subagente": "portero:portero-ligero",
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "fondo": false,
+      "descripcion": "Verificar tests",
+      "estado": "completado",
+      "necesita_escalar": "no",
+      "tokens": 7819,
+      "paralelo": false
+    }
+  ],
+  "reporte": "## Reporte del Portero\n`validarRegistro` ahora rechaza los emails con formato inválido, como «ana@», «ana @ejemplo.com», «ana@ejemplo» y «@ejemplo.com». Devuelve `{campo: 'email', mensaje: 'El formato del email no es válido'}`. El email vacío sigue dando solo el error de obligatorio. Se quitó el TODO y se añadieron 6 tests en `test/formulario.test.js`.\n\n| # | Subtarea | Modelo | Esfuerzo | Escaladas | Resultado |\n|---|---|---|---|---|---|\n| 1 | Regla de formato de email y tests | Sonnet | medium | 0 | Completado |\n| 2 | Verificación con `npm test` | Haiku | low | 0 | Completado |\n\n**Verificación:** `npm test` pasa los 8 tests. El proyecto no define linter ni build. · **Revisión Opus:** no aplica, porque ninguna subtarea tiene riesgo 2.\n\n### Ahorro estimado\nCoste de los subagentes ≈ **$0.0333**. Con Opus para todo habría sido ≈ **$0.1142**, así que el ahorro ronda el **71 %**. Es una estimación.\n\n**Pendiente o riesgos:** ninguno. La regex es básica (`algo@dominio.tld`, sin espacios) y no cubre todo el RFC.",
+  "nombre": "T2",
+  "modo": "portero",
+  "tarea": "En src/registro/formulario.js, validarRegistro debe rechazar también los emails con formato inválido (por ejemplo «ana@» o «ana @ejemplo.com»), devolviendo un error con campo 'email'. Los emails vacíos ya dan error y deben seguir dándolo. Añade tests de esto en test/.",
+  "duracion_s": 54,
+  "tests_propios": "# pass 8 # fail 0",
+  "aceptacion": "# pass 4 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "2 files changed, 19 insertions(+), 1 deletion(-)",
+  "log_portero": [
+    {
+      "fecha": "2026-12-01T17:02:24Z",
+      "ejecucion": "20261201-170224-fdba",
+      "tarea": "Validar formato de email en validarRegistro con tests",
+      "id": 1,
+      "subtarea": "Regla de formato de email y tests",
+      "puntaje": 5,
+      "desglose": {
+        "A": 1,
+        "Al": 1,
+        "P": 1,
+        "R": 1,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "sonnet",
+      "esfuerzo": "medium",
+      "escaladas": 0,
+      "modelo_final": "sonnet",
+      "esfuerzo_final": "medium",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 10027,
+      "sobredimensionada": false,
+      "tipo": "implementacion"
+    },
+    {
+      "fecha": "2026-12-01T17:02:24Z",
+      "ejecucion": "20261201-170224-fdba",
+      "tarea": "Validar formato de email en validarRegistro con tests",
+      "id": 2,
+      "subtarea": "Verificacion con npm test",
+      "puntaje": 1,
+      "desglose": {
+        "A": 0,
+        "Al": 0,
+        "P": 0,
+        "R": 0,
+        "C": 1,
+        "I": 0
+      },
+      "modelo": "haiku",
+      "esfuerzo": "low",
+      "escaladas": 0,
+      "modelo_final": "haiku",
+      "esfuerzo_final": "low",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": 7819,
+      "sobredimensionada": false,
+      "tipo": "verificacion"
+    }
+  ],
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 277245,
+      "sin_lectura_cache": 32751,
+      "salida": 5410
+    },
+    "claude-haiku-5-5": {
+      "total": 14174,
+      "sin_lectura_cache": 3829,
+      "salida": 655
+    }
+  },
+  "tokens_total": 291419,
+  "tokens_sin_lectura_cache": 36580
+}

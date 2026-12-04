@@ -3,25 +3,24 @@
 ## Plan del Portero
 **Tarea:** Validar el formato del email en el registro, con su test · **Puntaje global:** 5/12 · **Modo:** --plan
 
-| # | Subtarea | Puntaje (A/Al/P/R/C/I) | Modelo | Esfuerzo | Ejecución | Justificación |
+| # | Subtarea | Puntaje (A/Al/P/R/C/I) | Nivel | Ejecutor | Ejecución | Justificación |
 |---|---|---|---|---|---|---|
-| 1 | Añadir la regla de formato de email en `validarRegistro` (`src/registro/formulario.js`, sustituye el TODO) y tests en `test/formulario.test.js`: emails inválidos rechazados, válido aceptado, y que el email vacío siga dando solo «obligatorio» | 1/1/1/1/1/0 = 5 | Sonnet | medium | Sonnet, primer plano | Una regla de validación con su test puntúa 5. Son dos archivos pequeños que ya conozco, así que el contexto del brief es mínimo. |
-| 2 | Verificación: `npm test` (`node --test`) | n/a | Haiku | low | Haiku, después de la 1 | Es obligatoria cuando se modifican archivos. |
+| 1 | Sustituir el `TODO` de `src/registro/formulario.js` por una validación de formato de email | 1/1/1/1/1/0 = 5 | Sonnet medium | Portero | Directa | Regla acotada en 2 archivos, sin datos persistentes ni seguridad |
+| 2 | Añadir tests en `test/formulario.test.js`: emails inválidos y vacío, con un único error por campo | (incluida en 1) | Sonnet medium | Portero | Directa | Mismo módulo. Se agrupa para no abrir otro ejecutor |
 
-**Dependencias:** 2 depende de 1. No hay paralelismo, porque ambas partes tocan los mismos archivos y es una tarea pequeña. Dividirla en implementación y tests costaría más en briefs que lo que ahorra.
-
-**Reglas aplicadas:** R = 1, así que no hay revisión de Opus. No es dominio Opus: es validación de formato, no autenticación. Sin exploración, porque ya se leyeron los dos archivos. Variables de entorno que pisen el enrutado: ninguna.
-
+**Dependencias:** el 2 va después del 1. Después ejecuto `npm test` con la salida recortada.
+**Reglas aplicadas:** ninguna de dominio Opus. R=1 porque el cambio altera el comportamiento del registro, sin tocar datos ni seguridad. En duda, el nivel inferior.
 **Supuestos y avisos:**
-- El formato se comprueba con una regex sencilla (`algo@dominio.tld`, sin espacios) y no con RFC completo.
-- Se mantiene el mensaje de error con `campo: 'email'`. El texto nuevo sería «El email no tiene un formato válido».
-- El email vacío sigue dando «El email es obligatorio», sin segundo error.
-- No se normaliza el email (no hay `trim` ni `toLowerCase`). Si quieres normalizarlo, dímelo.
-- Hay 12 archivos con cambios sin confirmar en el repositorio. La subtarea solo tocará los dos indicados.
+- Uso una regex simple, `^[^\s@]+@[^\s@]+\.[^\s@]+$` sobre el valor con `trim()`, sin dependencias nuevas.
+- Mensaje de error en español: «El email no tiene un formato válido».
+- Un email vacío sigue dando «El email es obligatorio». El formato solo se valida si hay valor, así que no hay dos errores en el mismo campo.
+- Los tests existentes siguen pasando. `validarRegistro({})` mantiene el orden `nombre, email, password`.
+- Ningún supuesto cambia comportamiento visible de forma relevante, así que no hace falta confirmar.
+- Todo lo hago yo en Sonnet: es lo mismo que trabajar con /model sonnet.
 
-**Confirmación:** no (2 subtareas, sin Opus xhigh/max, sin Fable y sin cambios visibles fuera de la validación pedida).
+**Confirmación:** no
 
 Modo --plan: no se ha ejecutado nada.
 
 ---
-_Modelos usados: claude-sonnet-5-5 · coste reportado: $0.0973_
+_Modelos usados: claude-sonnet-5-5 · coste reportado: $0.1126_

@@ -1,0 +1,56 @@
+{
+  "coste_usd": 0.166794,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.1668
+  },
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 320623,
+      "sin_lectura_cache": 26903,
+      "salida": 4973
+    }
+  },
+  "tokens_total": 320623,
+  "tokens_sin_lectura_cache": 26903,
+  "turnos": 15,
+  "error": false,
+  "llamadas": [],
+  "reporte": "Añadí JSDoc a las 8 funciones exportadas: `nombreCompleto`, `esAdmin`, `saludo` y `formatearFecha` en `src/utils.js`, y `encolar`, `siguiente`, `completar` y `estado` en `src/colas/cola.js`.\n\n- **Verificación:** el diff son 40 líneas añadidas, todas comentarios, y ninguna línea de código cambió. Los dos módulos cargan sin error con `node`. No hay tests ni linter configurados, así que no corrí ninguno.\n- **Posible bug:** en `siguiente()` dos workers concurrentes pueden coger el mismo trabajo, porque `pendientes[0]` se lee antes del `await reservar` y el `shift()` va después. No toqué el código; lo dejé anotado en el JSDoc de esa función.\n- **Consumo:** sin subagentes; todo lo hizo el Portero. El consumo real está en /usage.",
+  "nombre": "B-pequena",
+  "modo": "portero",
+  "tarea": "Añade comentarios JSDoc a todas las funciones exportadas de src/utils.js y de src/colas/cola.js, sin cambiar el código.",
+  "duracion_s": 36,
+  "tests_propios": "# pass 2 # fail 0",
+  "aceptacion": "sin test de aceptación",
+  "aceptacion_ok": null,
+  "diff": "2 files changed, 40 insertions(+)",
+  "log_portero": [
+    {
+      "fecha": "2026-12-04T18:10:53Z",
+      "ejecucion": "20261204-181053-6e29",
+      "tarea": "Anadir JSDoc a funciones exportadas de utils.js y cola.js sin cambiar codigo",
+      "id": 1,
+      "subtarea": "JSDoc en 8 funciones exportadas",
+      "puntaje": 2,
+      "desglose": {
+        "A": 0,
+        "Al": 1,
+        "P": 0,
+        "R": 1,
+        "C": 0,
+        "I": 0
+      },
+      "modelo": "sonnet",
+      "esfuerzo": "medium",
+      "ejecutor": "portero",
+      "escaladas": 0,
+      "modelo_final": "sonnet",
+      "esfuerzo_final": "medium",
+      "resultado": "completado",
+      "confianza": "alta",
+      "tokens": null,
+      "sobredimensionada": false,
+      "tipo": "implementacion"
+    }
+  ]
+}

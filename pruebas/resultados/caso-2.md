@@ -1,27 +1,25 @@
 # Caso 2: Busca todos los TODO del repo y agrúpalos por archivo
 
 ## Plan del Portero
-**Tarea:** Buscar todos los TODO del repo y agruparlos por archivo · **Puntaje global:** 1/12 · **Modo:** --plan
+**Tarea:** buscar todos los TODO del repo y agruparlos por archivo · **Puntaje global:** 1/12 · **Modo:** --plan
 
-Reconocimiento (1 llamada): hay 7 coincidencias de `TODO` en 7 archivos.
-
-| # | Subtarea | Puntaje (A/Al/P/R/C/I) | Modelo | Esfuerzo | Ejecución | Justificación |
+| # | Subtarea | Puntaje (A/Al/P/R/C/I) | Nivel | Ejecutor | Ejecución | Justificación |
 |---|---|---|---|---|---|---|
-| 1 | Listar cada TODO con su número de línea y texto, y agruparlos por archivo (solo lectura) | 0/1/0/0/0/0 = 1 | Haiku | low | `portero-ligero` | Lectura pura y mecánica. |
+| 1 | Localizar los TODO con `git grep -n TODO` y agruparlos por archivo | 1/0/0/0/0/0 | Haiku low | Portero | Directa | Lectura pura. Hay 6 coincidencias en 6 archivos, así que no compensa delegar. |
 
-**Dependencias:** ninguna. No hay subtareas que modifiquen archivos, así que no hace falta verificación ni revisión con Opus.
+**Dependencias:** ninguna · **Reglas aplicadas:** solo lectura → Haiku, y el ejecutor es el Portero porque hay menos de 6 archivos · **Supuestos y avisos:** el reconocimiento solo contó las líneas con `TODO` en mayúsculas dentro de los archivos que git rastrea. No incluye `FIXME`, `todo` en minúsculas, ni archivos ignorados o sin añadir. Los 60 archivos con cambios sin confirmar sí se contarían si están rastreados. · **Confirmación:** no
 
-**Reglas aplicadas:** lectura pura → Haiku.
+Resumen del reconocimiento, con una coincidencia en cada archivo:
+- `src/app.js`
+- `src/auth/login.js`
+- `src/colas/cola.js`
+- `src/colas/worker.js`
+- `src/registro/formulario.js`
+- `src/utils.js`
 
-**Supuestos y avisos:**
-- Los archivos con TODO son `src/utils.js`, `src/app.js`, `src/auth/login.js`, `src/colas/worker.js`, `src/colas/cola.js`, `src/registro/formulario.js` y `.claude/agents/portero-ligero.md`.
-- Supongo que cuentan solo las coincidencias de `TODO` en mayúsculas. No he buscado `FIXME` ni `todo` en minúsculas.
-- El archivo `.claude/agents/portero-ligero.md` es configuración del propio Portero, no código del proyecto. Lo incluiría en el listado, marcado aparte.
-- La tarea es tan pequeña que también podría hacerla yo mismo con una llamada más. Delegarla a Haiku ahorra poco, pero es lo previsto por la regla de lectura pura.
-
-**Confirmación:** no
+Sin delegación, la ejecución real sería una sola llamada con `git grep -n TODO`. Tardaría muy poco.
 
 Modo --plan: no se ha ejecutado nada.
 
 ---
-_Modelos usados: claude-sonnet-5-5 · coste reportado: $0.1028_
+_Modelos usados: claude-sonnet-5-5 · coste reportado: $0.0997_

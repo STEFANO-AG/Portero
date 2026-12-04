@@ -1,0 +1,28 @@
+{
+  "coste_usd": 0.0599492,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.0599
+  },
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 113990,
+      "sin_lectura_cache": 11818,
+      "salida": 412
+    }
+  },
+  "tokens_total": 113990,
+  "tokens_sin_lectura_cache": 11818,
+  "turnos": 3,
+  "error": false,
+  "llamadas": [],
+  "reporte": "He renombrado `usr` a `user` en `src/utils.js`. Cambié las tres funciones que lo usaban: `nombreCompleto`, `esAdmin` y `saludo`. Ya no queda ningún `usr` en el archivo. No ejecuté tests ni busqué llamadas con `usr` en otros archivos, aunque como es un parámetro posicional no debería afectar a quienes llaman a estas funciones.",
+  "nombre": "T1",
+  "modo": "sonnet",
+  "tarea": "Renombra el parámetro usr a user en todas las funciones de src/utils.js.",
+  "duracion_s": 8,
+  "tests_propios": "# pass 2 # fail 0",
+  "aceptacion": "# pass 2 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "1 file changed, 7 insertions(+), 7 deletions(-)",
+  "log_portero": []
+}

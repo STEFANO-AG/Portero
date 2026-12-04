@@ -1,0 +1,28 @@
+{
+  "coste_usd": 0.14384220000000003,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.1438
+  },
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 446747,
+      "sin_lectura_cache": 19425,
+      "salida": 3909
+    }
+  },
+  "tokens_total": 446747,
+  "tokens_sin_lectura_cache": 19425,
+  "turnos": 13,
+  "error": false,
+  "llamadas": [],
+  "reporte": "Encontré la causa y la arreglé en `src/colas/cola.js`. El test nuevo falla con el código original y pasa con el arreglo. La suite completa también pasa (3 de 3).\n\n**Causa:** en `siguiente()`, el código leía `pendientes[0]`, hacía `await reservar(...)` y solo después `pendientes.shift()`. Mientras un worker esperaba, otro podía entrar y leer el mismo primer elemento. Esto provocaba los dos síntomas que describes:\n- **Trabajo duplicado:** los dos workers recibían el mismo trabajo.\n- **Trabajo perdido:** cada worker hacía después su propio `shift()`, así que el segundo `shift()` descartaba el trabajo siguiente, que nadie llegaba a ver.\n\n**Arreglo:** ahora `siguiente()` saca el trabajo con `shift()` y lo marca en `enCurso` antes de cualquier `await`. Como esa parte es síncrona, dos workers no pueden reclamar el mismo trabajo. Si `reservar` falla, el trabajo vuelve al principio de la cola. La API pública no cambia.\n\n**Test:** `test/colas.test.js` encola 50 trabajos y los procesa con 4 workers concurrentes. Comprueba que cada id se procesa exactamente una vez y que `estado()` queda en `{ pendientes: 0, enCurso: 0, procesados: 50 }`.\n\nDejé sin tocar un problema que no me pediste. En `worker.js`, si el manejador lanza un error, el trabajo se queda en `enCurso` y no se reintenta. Es el TODO de reintentos que ya está en el código. Dime si lo abordo.",
+  "nombre": "T3",
+  "modo": "sonnet",
+  "tarea": "En el sistema de colas (src/colas/) a veces dos workers procesan el mismo trabajo y otros trabajos se pierden. Encuentra la causa y arréglalo sin cambiar la API pública (encolar, siguiente, completar, estado y arrancarWorker). Añade un test que lo demuestre.",
+  "duracion_s": 34,
+  "tests_propios": "# pass 3 # fail 0",
+  "aceptacion": "# pass 1 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "1 file changed, 10 insertions(+), 3 deletions(-)",
+  "log_portero": []
+}

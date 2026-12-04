@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Registra una ejecución de El Portero en log.jsonl y calcula el ahorro estimado.
+"""Registra una ejecución de El Portero en log.jsonl e imprime el consumo medido.
 
 El Portero lo llama al final de cada ejecución con un formato de líneas (Claude Code bloquea
 los comandos Bash que contienen JSON, por su mezcla de llaves y comillas):
 
     bash portero.sh registrar <<'FIN'
     tarea=Migrar la autenticación a JWT
-    id=1 | subtarea=Explorar uso de sesiones | tipo=exploracion | puntaje=2 | desglose=0/2/0/0/0/0 | modelo=haiku | esfuerzo=low | escaladas=0 | resultado=completado | confianza=alta | intentos=haiku:low:18000:completado
+    id=1 | subtarea=Explorar uso de sesiones | tipo=exploracion | puntaje=2 | desglose=0/2/0/0/0/0 | modelo=haiku | esfuerzo=low | ejecutor=ligero | escaladas=0 | resultado=completado | confianza=alta | intentos=haiku:low:18000:completado
     FIN
 
 Campos por subtarea (obligatorios): subtarea, puntaje, modelo, esfuerzo, escaladas, resultado.
-Opcionales: id, tipo, desglose (A/Al/P/R/C/I), modelo_final, esfuerzo_final, confianza, tokens,
-sobredimensionada (si/no), notas e intentos (modelo:esfuerzo:tokens:estado, separados por comas;
-el original y sus escaladas). Si faltan los intentos, se usa "tokens" con "modelo_final".
+Opcionales: id, tipo, desglose (A/Al/P/R/C/I), ejecutor (portero, ligero, estandar, experto),
+modelo_final, esfuerzo_final, confianza, tokens, sobredimensionada (si/no), notas e intentos
+(modelo:esfuerzo:tokens:estado, separados por comas; el original y sus escaladas).
+
+Solo se pueden medir los tokens de los subagentes (los da Claude Code al terminar cada uno). El trabajo
+del propio Portero no es medible desde dentro: el consumo real está en /usage.
 
 También acepta JSON ({"tarea": ..., "subtareas": [...]}) por la entrada estándar o con --archivo.
 """
@@ -29,6 +32,7 @@ import comun  # noqa: E402
 
 OBLIGATORIOS = ("subtarea", "puntaje", "modelo", "esfuerzo", "escaladas", "resultado")
 MODELOS_LOG = comun.MODELOS + ("portero",)
+EJECUTORES = comun.EJECUTORES
 CAMPOS_ENTEROS = ("id", "puntaje", "escaladas", "tokens")
 CLAVES_DESGLOSE = ("A", "Al", "P", "R", "C", "I")
 
@@ -83,6 +87,9 @@ def parsear_lineas(texto):
     return datos
 
 
+ejecutor_de = comun.ejecutor_de
+
+
 def validar_subtarea(s, i):
     errores = []
     if not isinstance(s, dict):
@@ -100,6 +107,8 @@ def validar_subtarea(s, i):
     for campo in ("esfuerzo", "esfuerzo_final"):
         if campo in s and s[campo] not in comun.ESFUERZOS + ("-",):
             errores.append("subtarea %d: '%s' debe ser uno de %s" % (i, campo, ", ".join(comun.ESFUERZOS)))
+    if "ejecutor" in s and s["ejecutor"] not in EJECUTORES:
+        errores.append("subtarea %d: 'ejecutor' debe ser uno de %s" % (i, ", ".join(EJECUTORES)))
     if not isinstance(s["escaladas"], int) or s["escaladas"] < 0:
         errores.append("subtarea %d: 'escaladas' debe ser un entero >= 0" % i)
     if s["resultado"] not in comun.RESULTADOS:
@@ -110,7 +119,7 @@ def validar_subtarea(s, i):
 
 
 def intentos_de(s):
-    """Lista de (modelo, tokens) de cada intento con tokens conocidos."""
+    """Lista de (modelo, tokens) de cada intento de subagente con tokens conocidos."""
     intentos = s.get("intentos")
     if isinstance(intentos, list) and intentos:
         out = []
@@ -123,57 +132,50 @@ def intentos_de(s):
     return []
 
 
-def calcular_ahorro(subtareas, config):
+def calcular_consumo(subtareas, config):
+    """Tokens medidos de los subagentes por modelo, y cuántas subtareas hizo el propio Portero."""
     por_modelo = {}
-    coste, coste_opus = 0.0, 0.0
-    sin_tokens = 0
-    precio_opus = comun.precio_mezcla("opus", config)
+    del_portero = sin_tokens = 0
+    usd = 0.0
     for s in subtareas:
-        if s.get("modelo") == "portero":
+        if ejecutor_de(s) == "portero":
+            del_portero += 1
             continue
         its = intentos_de(s)
         if not its:
             sin_tokens += 1
-            continue
         for modelo, tokens in its:
-            precio = comun.precio_mezcla(modelo, config)
-            if precio is None:
-                continue
-            d = por_modelo.setdefault(modelo, {"intentos": 0, "tokens": 0, "usd": 0.0})
+            d = por_modelo.setdefault(modelo, {"intentos": 0, "tokens": 0})
             d["intentos"] += 1
             d["tokens"] += tokens
-            d["usd"] += tokens * precio / 1e6
-            coste += tokens * precio / 1e6
-            coste_opus += tokens * precio_opus / 1e6
-    ahorro = None if coste_opus == 0 else 100.0 * (1 - coste / coste_opus)
-    return {
-        "por_modelo": por_modelo,
-        "usd": coste,
-        "usd_todo_opus": coste_opus,
-        "ahorro_pct": ahorro,
-        "subtareas_sin_tokens": sin_tokens,
-    }
+            precio = comun.precio_mezcla(modelo, config)
+            if precio is not None:
+                usd += tokens * precio / 1e6
+    return {"por_modelo": por_modelo, "del_portero": del_portero, "sin_tokens": sin_tokens,
+            "tokens": sum(d["tokens"] for d in por_modelo.values()), "usd": usd}
 
 
-def informe_ahorro(a):
-    lineas = ["### Ahorro estimado", ""]
-    if not a["por_modelo"]:
-        lineas.append("No hay recuentos de tokens de los subagentes: no se puede estimar el ahorro en esta ejecución.")
-        return "\n".join(lineas)
-    lineas += ["| Modelo | Intentos | Tokens | Coste aprox. |", "|---|---|---|---|"]
-    for modelo in comun.MODELOS:
-        d = a["por_modelo"].get(modelo)
-        if d:
-            lineas.append("| %s | %d | %s | $%.4f |" % (comun.NOMBRE_MODELO[modelo], d["intentos"],
-                                                       comun.fmt_num(d["tokens"]), d["usd"]))
-    lineas.append("")
-    lineas.append("Coste de los subagentes ≈ **$%.4f**; con Opus para todo ≈ **$%.4f**; ahorro ≈ **%s**."
-                  % (a["usd"], a["usd_todo_opus"], comun.fmt_pct(a["ahorro_pct"])))
-    nota = ("_Es una estimación: aplica el precio de cada modelo a los mismos tokens (Opus podría usar más o menos), "
-            "supone un %d %% de tokens de salida y no incluye los turnos del propio Portero" % (comun.FRACCION_SALIDA * 100))
-    if a["subtareas_sin_tokens"]:
-        nota += " ni %d subtarea(s) sin recuento de tokens" % a["subtareas_sin_tokens"]
-    lineas.append(nota + "._")
+def informe_consumo(c):
+    if not c["por_modelo"] and not c["sin_tokens"]:
+        return ("**Consumo:** sin subagentes; todo lo hizo el Portero (%d subtarea(s)). "
+                "El consumo real de esta ejecución está en /usage." % c["del_portero"])
+    lineas = ["### Consumo", ""]
+    if c["por_modelo"]:
+        lineas += ["| Subagentes | Intentos | Tokens medidos |", "|---|---|---|"]
+        for modelo in comun.MODELOS:
+            d = c["por_modelo"].get(modelo)
+            if d:
+                lineas.append("| %s | %d | %s |" % (comun.NOMBRE_MODELO[modelo], d["intentos"], comun.fmt_num(d["tokens"])))
+        lineas.append("")
+        lineas.append("Tokens de subagentes: **%s**." % comun.fmt_num(c["tokens"]))
+    else:
+        lineas.append("No se lanzó ningún subagente con recuento de tokens.")
+    if c["sin_tokens"]:
+        lineas.append("%d subtarea(s) de subagentes sin recuento de tokens." % c["sin_tokens"])
+    lineas.append("Subtareas hechas por el propio Portero: %d. Su consumo (y el de planificar) no se puede medir "
+                  "desde dentro: el total real de esta ejecución está en **/usage**." % c["del_portero"])
+    if c["usd"]:
+        lineas.append("_Si pagas por API, los subagentes costaron unos $%.4f (estimación a precio de lista)._" % c["usd"])
     return "\n".join(lineas)
 
 
@@ -186,7 +188,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Registra una ejecución de El Portero.")
     ap.add_argument("--log", default=comun.RUTA_LOG)
     ap.add_argument("--config", default=comun.RUTA_CONFIG)
-    ap.add_argument("--archivo", help="Leer el JSON de este archivo en lugar de la entrada estándar")
+    ap.add_argument("--archivo", help="Leer la entrada de este archivo en lugar de la entrada estándar")
     args = ap.parse_args(argv)
 
     if args.archivo:
@@ -203,7 +205,7 @@ def main(argv=None):
         datos = {"subtareas": datos}
     subtareas = datos.get("subtareas") if isinstance(datos, dict) else None
     if not isinstance(subtareas, list) or not subtareas:
-        print("ERROR: se esperaba {\"tarea\": ..., \"subtareas\": [...]} con al menos una subtarea", file=sys.stderr)
+        print("ERROR: se esperaba al menos una subtarea", file=sys.stderr)
         return 2
 
     errores = []
@@ -229,6 +231,7 @@ def main(argv=None):
                 "desglose": s.get("desglose"),
                 "modelo": s["modelo"],
                 "esfuerzo": s["esfuerzo"],
+                "ejecutor": ejecutor_de(s),
                 "escaladas": s["escaladas"],
                 "modelo_final": s.get("modelo_final", s["modelo"]),
                 "esfuerzo_final": s.get("esfuerzo_final", s["esfuerzo"]),
@@ -245,7 +248,7 @@ def main(argv=None):
     config = comun.cargar_config(args.config)
     print("Registradas %d subtarea(s) en el log (ejecución %s)." % (len(subtareas), ejecucion))
     print()
-    print(informe_ahorro(calcular_ahorro(subtareas, config)))
+    print(informe_consumo(calcular_consumo(subtareas, config)))
     return 0
 
 

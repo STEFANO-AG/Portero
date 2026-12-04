@@ -36,9 +36,11 @@ AGENTES = {
     "portero-estandar": {"model": "sonnet", "effort": "medium"},
     "portero-experto": {"model": "opus", "effort": "high"},
 }
+# None = el campo no debe estar. portero-stats no fija modelo: cambiar de modelo obliga a reprocesar
+# toda la conversación. Ninguna se activa sola: solo cuando el usuario escribe el comando.
 SKILLS = {
-    "portero": {"model": "sonnet", "effort": "medium"},
-    "portero-stats": {"model": "haiku", "effort": "low"},
+    "portero": {"model": "sonnet", "effort": "medium", "disable-model-invocation": "true"},
+    "portero-stats": {"model": None, "effort": "low", "disable-model-invocation": "true"},
 }
 CONTRATO = """### RESULTADO_PORTERO
 estado: completado | parcial | fallido
@@ -159,9 +161,11 @@ def validar_skill(v, raiz, nombre, esperado):
         v.error("skill %s: campos que Claude Code ignoraría: %s" % (nombre, ", ".join(sorted(desconocidos))))
     if fm.get("name") != nombre:
         v.error("skill %s: name debe ser '%s'" % (nombre, nombre))
-    for campo in ("model", "effort"):
-        if fm.get(campo) != esperado[campo]:
-            v.error("skill %s: %s debe ser '%s' (es %r)" % (nombre, campo, esperado[campo], fm.get(campo)))
+    for campo, valor in esperado.items():
+        if valor is None and campo in fm:
+            v.error("skill %s: no debe fijar '%s' (es %r)" % (nombre, campo, fm[campo]))
+        elif valor is not None and str(fm.get(campo, "")).lower() != valor:
+            v.error("skill %s: %s debe ser '%s' (es %r)" % (nombre, campo, valor, fm.get(campo)))
     largo = len(fm.get("description", "")) + len(fm.get("when_to_use", ""))
     if largo > LIMITE_LISTADO_SKILL:
         v.error("skill %s: description + when_to_use = %d caracteres (> %d, se truncaría)"
@@ -182,9 +186,22 @@ def validar_skill(v, raiz, nombre, esperado):
         lanzador = re.search(r"\$\{CLAUDE_SKILL_DIR\}/([\w.-]+)", cmd)
         if lanzador and not os.path.isfile(os.path.join(os.path.dirname(ruta), lanzador.group(1))):
             v.error("skill %s: falta %s, que usa un comando inyectado" % (nombre, lanzador.group(1)))
+    # El registro debe usar el lanzador autorizado, y el algoritmo completo (si lo hay) debe existir.
+    cuerpo_total = cuerpo
+    ruta_alg = os.path.join(os.path.dirname(ruta), "algoritmo.md")
+    if "portero.sh\" algoritmo" in cuerpo:
+        if not os.path.isfile(ruta_alg):
+            v.error("skill %s: falta algoritmo.md, que carga el triaje" % nombre)
+        else:
+            with open(ruta_alg, encoding="utf-8") as f:
+                cuerpo_total += f.read()
+    if nombre == "portero" and 'bash "${CLAUDE_SKILL_DIR}/portero.sh" registrar' not in cuerpo:
+        v.error("skill %s: el camino directo debe registrar con el lanzador autorizado" % nombre)
+    if nombre == "portero" and "RESULTADO_PORTERO" not in cuerpo_total:
+        v.error("skill %s: el algoritmo no menciona el contrato RESULTADO_PORTERO" % nombre)
     if len(v.errores) == n_err:
-        v.bien("skill %s (%s, %s, listado %d/%d caracteres)" % (nombre, fm.get("model"), fm.get("effort"),
-                                                                largo, LIMITE_LISTADO_SKILL))
+        v.bien("skill %s (%s, %s, solo manual, listado %d/%d caracteres)" % (
+            nombre, fm.get("model", "modelo de la sesión"), fm.get("effort"), largo, LIMITE_LISTADO_SKILL))
 
 
 def validar_config(v, raiz):

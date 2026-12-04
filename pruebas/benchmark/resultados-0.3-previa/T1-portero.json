@@ -1,0 +1,28 @@
+{
+  "coste_usd": 0.0972637,
+  "coste_por_modelo": {
+    "claude-sonnet-5-5": 0.0973
+  },
+  "tokens_por_modelo": {
+    "claude-sonnet-5-5": {
+      "total": 139639,
+      "sin_lectura_cache": 20502,
+      "salida": 559
+    }
+  },
+  "tokens_total": 139639,
+  "tokens_sin_lectura_cache": 20502,
+  "turnos": 3,
+  "error": false,
+  "llamadas": [],
+  "reporte": "Renombré `usr` a `user` en las tres funciones de `src/utils.js`: `nombreCompleto`, `esAdmin` y `saludo`. Eran 7 líneas y el archivo ya no contiene `usr`. Antes de cambiarlo comprobé que no existía ningún `user` previo que pudiera chocar.\n\nLos 2 tests pasan con `npm test`.\n\nEra un cambio trivial, así que lo hice directamente, sin plan ni subagentes ni registro.",
+  "nombre": "T1",
+  "modo": "portero",
+  "tarea": "Renombra el parámetro usr a user en todas las funciones de src/utils.js.",
+  "duracion_s": 11,
+  "tests_propios": "# pass 2 # fail 0",
+  "aceptacion": "# pass 2 # fail 0",
+  "aceptacion_ok": true,
+  "diff": "1 file changed, 7 insertions(+), 7 deletions(-)",
+  "log_portero": []
+}

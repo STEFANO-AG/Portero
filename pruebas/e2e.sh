@@ -7,6 +7,7 @@
 # MODO:
 #   portero   /portero --auto TAREA, con El Portero cargado como plugin desde ./claude
 #   opus      la TAREA tal cual, en una sesión normal de Claude Code con Opus (línea base)
+#   sonnet    la TAREA tal cual, en una sesión normal con Sonnet (la alternativa barata sin Portero)
 #   portero-sin-auto   /portero TAREA (para probar la parada por confirmación en modo no interactivo)
 #
 # Opciones:
@@ -57,8 +58,8 @@ case "$modo" in
     (cd "$trabajo" && timeout 1800 claude -p --plugin-dir "$plugin" "/portero ${flag}${tarea}" \
       "${permisos[@]}" --output-format stream-json --verbose < /dev/null > "${base}.jsonl" 2> "${base}.err")
     ;;
-  opus)
-    (cd "$trabajo" && timeout 1800 claude -p --model opus "$tarea" \
+  opus|sonnet)
+    (cd "$trabajo" && timeout 1800 claude -p --model "$modo" "$tarea" \
       "${permisos[@]}" --output-format stream-json --verbose < /dev/null > "${base}.jsonl" 2> "${base}.err")
     ;;
   *) echo "modo desconocido: $modo" >&2; exit 2 ;;
